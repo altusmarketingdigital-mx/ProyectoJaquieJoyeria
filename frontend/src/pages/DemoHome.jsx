@@ -349,7 +349,7 @@ export default function DemoHome() {
         <section className="jt-favorites-section section-spacing">
           <div className="container">
             <div className="section-header-center">
-              <h2 className="section-heading favorites-heading-orange">{cms.favorites.title || 'Favoritos del mes'}</h2>
+              <h2 className="section-heading favorites-heading-orange">{cms.favorites.title || 'Piezas que inspiran'}</h2>
               <p className="section-subheading">{cms.favorites.description}</p>
             </div>
 

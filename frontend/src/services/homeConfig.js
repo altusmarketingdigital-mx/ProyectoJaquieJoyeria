@@ -41,8 +41,8 @@ export const initialHomeConfig = {
   favorites: {
     enabled: true,
     tagline: '',
-    title: 'Favoritos del mes',
-    description: 'Las creaciones más solicitadas y admiradas por nuestros clientes este mes.'
+    title: 'Piezas que inspiran',
+    description: 'Una mirada a algunas de nuestras creaciones favoritas.'
   },
   personalization: {
     enabled: false,
