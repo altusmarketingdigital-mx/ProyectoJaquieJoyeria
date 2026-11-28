@@ -6,7 +6,7 @@
 
 /* Hero Section */
 .jt-gemas-hero {
-  padding: 64px 0 40px 0;
+  padding: 24px 0 36px 0;
   background: linear-gradient(180deg, #FFFFFF 0%, #F5F3EF 100%);
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
@@ -22,7 +22,7 @@
   font-weight: 400;
   letter-spacing: -0.02em;
   color: #1A1A1A;
-  margin: 12px 0 16px 0;
+  margin: 0 0 16px 0;
 }
 
 .gemas-hero-desc {
