@@ -283,9 +283,9 @@ export default function CatalogPage() {
 
             return (
               <div 
-                key={product.id} 
+                key={`${filter}-${product.id}`} 
                 className="catalog-card"
-                style={{ animationDelay: `${Math.min(index * 45, 450)}ms` }}
+                style={{ animationDelay: `${Math.min(index * 55, 480)}ms` }}
               >
                 <div className="catalog-image-wrapper">
                   <img src={product.image} alt={product.name} loading="lazy" />

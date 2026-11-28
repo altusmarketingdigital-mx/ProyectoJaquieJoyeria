@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -88,6 +88,27 @@ export default function DemoHome() {
   const [cms, setCms] = useState(getHomeConfig());
   const [categoryCounts, setCategoryCounts] = useState({});
   const [favoritesList, setFavoritesList] = useState(defaultFavorites);
+  const [catalogVisible, setCatalogVisible] = useState(false);
+  const catalogRef = useRef(null);
+
+  useEffect(() => {
+    const el = catalogRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setCatalogVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setCatalogVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Load real catalog items to compute real counts and sync with DB if available
   useEffect(() => {
@@ -281,31 +302,35 @@ export default function DemoHome() {
          2.4 CATEGORÍAS DE JOYERÍA (9 EXACT REAL CATEGORIES)
          ========================================================================= */}
       {cms.categories.enabled && (
-        <section id="catalogo" className="jt-categories-section section-spacing bg-subtle">
+        <section
+          id="catalogo"
+          ref={catalogRef}
+          className={`jt-categories-section section-spacing bg-subtle ${catalogVisible ? 'catalog-in-view' : ''}`}
+        >
           <div className="container">
-            <div className="section-header-center">
+            <div className="section-header-center jt-catalog-reveal-header">
               <span className="section-eyebrow">{cms.categories.tagline}</span>
               <h2 className="section-heading">{cms.categories.title}</h2>
               <p className="section-subheading" style={{ whiteSpace: 'pre-line' }}>{cms.categories.description}</p>
             </div>
 
-            <div className="jt-category-cards-grid">
+            <div className="jt-category-cards-grid jt-category-ginebra-grid">
               {defaultCategoryDefs.map((cat, idx) => {
                 return (
                   <Link 
                     key={idx} 
                     to={`/catalog?categoria=${encodeURIComponent(cat.query)}`} 
-                    className="jt-category-card-editorial"
+                    className="jt-category-card-editorial jt-category-card-ginebra"
+                    style={{ transitionDelay: `${idx * 75}ms` }}
                   >
                     <div className="category-card-media">
                       <img src={cat.image} alt={cat.name} loading="lazy" />
-                      <span className="category-badge-chip">Colección</span>
+                      <div className="category-card-gradient" />
                     </div>
-                    <div className="category-card-caption">
+                    <div className="category-card-overlay-caption">
                       <h3 className="category-card-heading">{cat.name}</h3>
-                      <span className="category-card-action">
-                        Explorar Piezas
-                        <ArrowRight size={14} className="action-arrow" />
+                      <span className="category-card-underline-link">
+                        Explorar {cat.name.toLowerCase()}
                       </span>
                     </div>
                   </Link>
