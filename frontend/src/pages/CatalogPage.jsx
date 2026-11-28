@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MessageCircle, Sparkles, ArrowUpRight } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -135,6 +135,9 @@ export default function CatalogPage() {
   const [products, setProducts] = useState(defaultCatalog);
   const [loading, setLoading] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const gridRef = useRef(null);
+  const filterRef = useRef(filter);
+  filterRef.current = filter;
 
   // Exact categories requested with dynamic counters and iconography
   const filterTabs = [
@@ -184,10 +187,11 @@ export default function CatalogPage() {
     fetchApiProducts();
   }, []);
 
-  // Sync category filter when URL search params change
+  // Sync category filter when URL search params change (avoid flashing on initial mount)
   useEffect(() => {
     const cat = searchParams.get('categoria');
     const targetCat = (!cat || cat === 'Todos') ? 'Todas' : cat;
+    if (targetCat === filterRef.current) return;
     setIsTransitioning(true);
     const timeout = setTimeout(() => {
       setFilter(targetCat);
@@ -226,6 +230,33 @@ export default function CatalogPage() {
     }
     return pCat === fCat;
   });
+
+  // Upward reveal animation as each catalog card enters the viewport
+  useEffect(() => {
+    const container = gridRef.current;
+    if (!container || isTransitioning) return;
+
+    const cards = Array.from(container.querySelectorAll('.catalog-card'));
+    if (typeof IntersectionObserver === 'undefined') {
+      cards.forEach((card) => card.classList.add('catalog-card--visible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('catalog-card--visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.06, rootMargin: '0px 0px -20px 0px' }
+    );
+
+    cards.forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [filter, isTransitioning, filteredProducts.length]);
 
   return (
     <div className="catalog-page">
@@ -275,8 +306,8 @@ export default function CatalogPage() {
           </div>
         </div>
 
-        {/* Fluid Grid with Dynamic Stagger Motion */}
-        <div className={`catalog-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
+        {/* Fluid Grid with Dynamic Upward Reveal */}
+        <div ref={gridRef} className={`catalog-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
           {filteredProducts.map((product, index) => {
             const whatsappMsg = `Hola Jacqueline Tapia Joyería, deseo solicitar una cotización personalizada de la pieza: "${product.name}" (${product.category || ''}${product.material ? ' en ' + product.material : ''}${product.gemstone ? ' con ' + product.gemstone : ''}).`;
             const whatsappUrl = `https://wa.me/523338427017?text=${encodeURIComponent(whatsappMsg)}`;
@@ -285,7 +316,7 @@ export default function CatalogPage() {
               <div 
                 key={`${filter}-${product.id}`} 
                 className="catalog-card"
-                style={{ animationDelay: `${Math.min(index * 55, 480)}ms` }}
+                style={{ transitionDelay: `${(index % 3) * 90}ms` }}
               >
                 <div className="catalog-image-wrapper">
                   <img src={product.image} alt={product.name} loading="lazy" />

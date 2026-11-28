@@ -1214,6 +1214,7 @@
 }
 
 .jt-category-card-ginebra:hover {
+  transition-delay: 0ms !important;
   transform: translateY(-4px);
   box-shadow: 0 18px 40px rgba(5, 31, 52, 0.16);
 }
