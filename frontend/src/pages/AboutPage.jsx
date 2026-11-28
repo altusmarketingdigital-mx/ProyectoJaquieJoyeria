@@ -52,7 +52,7 @@ export default function AboutPage() {
                 <div className="about-badge-card">
                   <div className="badge-logo-container">
                     <img 
-                      src="/images/logo.png" 
+                      src="/images/logo-abeja.png" 
                       alt="Abeja Jacqueline Tapia" 
                       className="badge-logo-img" 
                     />
@@ -66,8 +66,8 @@ export default function AboutPage() {
             </div>
 
             <div className="about-story-text">
-              <span className="section-eyebrow">Cada historia de amor merece</span>
-              <h2 className="section-heading">una pieza que la haga inolvidable.</h2>
+              <span className="section-eyebrow">Cada historia de amor merece una pieza</span>
+              <h2 className="section-heading about-story-heading">que la haga inolvidable.</h2>
               
               <p className="story-paragraph">
                 Creemos que cada historia de amor merece convertirse en algo extraordinario.

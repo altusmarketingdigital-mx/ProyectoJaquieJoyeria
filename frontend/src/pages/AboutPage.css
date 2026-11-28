@@ -6,7 +6,7 @@
 
 /* Hero Section */
 .jt-about-hero {
-  padding: 100px 0 35px 0;
+  padding: 48px 0 35px 0;
   background: linear-gradient(180deg, #FFFFFF 0%, #F5F2EB 100%);
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
@@ -59,7 +59,7 @@
 
 .about-primary-image {
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
   border-radius: 16px;
   background: #F0ECE4;
@@ -99,11 +99,9 @@
 }
 
 .badge-logo-img {
-  width: 76px;
-  height: auto;
-  max-width: none;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
-  transform: translateY(-8px);
 }
 
 .badge-symbol {
@@ -124,11 +122,17 @@
   display: block;
 }
 
+.about-story-heading {
+  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
+  white-space: nowrap;
+}
+
 .about-story-text .story-paragraph {
   font-size: 1.05rem;
   line-height: 1.8;
   color: #555555;
   margin-bottom: 20px;
+  text-align: justify;
 }
 
 .about-pillars-mini {
@@ -298,6 +302,10 @@
   .about-story-grid {
     grid-template-columns: 1fr;
     gap: 40px;
+  }
+
+  .about-story-heading {
+    white-space: normal;
   }
 
   .about-badge-card {
