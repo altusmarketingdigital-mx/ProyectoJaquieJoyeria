@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import { getOrderById } from '../services/api';
+import { getOrderById, updateOrderStatus } from '../services/api';
 import './QuotationView.css';
 
 export default function QuotationView() {
@@ -25,13 +25,15 @@ export default function QuotationView() {
     fetchOrder();
   }, [orderId]);
 
-  const acceptQuotation = () => {
-    alert('¡Cotización aceptada! Nos pondremos en contacto para el pago.');
-    navigate('/');
+  const acceptQuotation = async () => {
+    if (order?.id) await updateOrderStatus(order.id, 'completed');
+    alert('¡Cotización aceptada! Estado actualizado a Completado.');
+    navigate('/admin');
   };
 
-  const requestAdjustment = () => {
-    alert('Solicitud de ajuste enviada. Un asesor se comunicará pronto.');
+  const requestAdjustment = async () => {
+    if (order?.id) await updateOrderStatus(order.id, 'processing');
+    alert('Solicitud de ajuste registrada. Estado actualizado a En Producción.');
   };
 
   if (loading) return <div className="loading" style={{height:'100vh', display:'flex', alignItems:'center', justifyContent:'center'}}>Cargando...</div>;

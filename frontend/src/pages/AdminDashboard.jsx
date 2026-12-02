@@ -22,7 +22,7 @@ import SettingsModule from '../components/admin/SettingsModule';
 import CertificatesModule from '../components/admin/CertificatesModule';
 import CatalogModule from '../components/admin/CatalogModule';
 import HomeCMSModule from '../components/admin/HomeCMSModule';
-import { getOrders, getClients, createCustomOrder, updateOrderStatus, createCertificate, openCertificateDocument } from '../services/api';
+import { getOrders, getClients, createCustomOrder, updateOrderStatus, createCertificate, openCertificateDocument, getStoreSettings } from '../services/api';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -33,6 +33,7 @@ export default function AdminDashboard() {
   const [globalSearch, setGlobalSearch] = useState('');
   const [showNotifications, setShowNotifications] = useState(false);
   const [certRefreshKey, setCertRefreshKey] = useState(0);
+  const [darkMode, setDarkMode] = useState(() => getStoreSettings().darkMode);
 
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [newOrderForm, setNewOrderForm] = useState({
@@ -193,6 +194,11 @@ export default function AdminDashboard() {
 
   const pendingOrdersCount = orders.filter(o => o.status === 'pending').length;
 
+  const totalSalesAmount = orders.reduce((acc, o) => {
+    const num = parseFloat(String(o.total || '').replace(/[^0-9.]/g, ''));
+    return acc + (Number.isFinite(num) ? num : 0);
+  }, 0);
+
   const renderContent = () => {
     if (currentView === 'pedidos') {
       return (
@@ -219,7 +225,7 @@ export default function AdminDashboard() {
       return <CertificatesModule openCertModal={openCertModal} refreshKey={certRefreshKey} />;
     }
     if (currentView === 'ajustes') {
-      return <SettingsModule />;
+      return <SettingsModule onDarkModeChange={setDarkMode} />;
     }
 
     // Default dashboard view
@@ -236,7 +242,7 @@ export default function AdminDashboard() {
               <span className="stat-title">Ventas del Mes</span>
               <div className="stat-icon"><TrendingUp size={20} /></div>
             </div>
-            <div className="stat-value">$119,140</div>
+            <div className="stat-value">${totalSalesAmount.toLocaleString('es-MX')}</div>
             <div className="stat-trend trend-up">↑ 12% vs mes anterior</div>
           </div>
           
@@ -310,7 +316,7 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="admin-layout">
+    <div className={`admin-layout ${darkMode ? 'admin-dark' : ''}`}>
       
       {/* SIDEBAR */}
       <aside className="admin-sidebar">
@@ -506,7 +512,10 @@ export default function AdminDashboard() {
                 {selectedOrder === null && (
                   <div style={{ gridColumn: '1 / -1' }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: '500', color: '#555' }}>Folio del Pedido</label>
-                    <input type="text" className="glass-input" value={certData.orderId} onChange={e => setCertData({...certData, orderId: e.target.value})} placeholder="Ej. d98dfcb2-..." required />
+                    <input type="text" list="admin-order-folios" className="glass-input" value={certData.orderId} onChange={e => setCertData({...certData, orderId: e.target.value})} placeholder="Ej. JT-2026-001" required />
+                    <datalist id="admin-order-folios">
+                      {orders.map(o => <option key={o.id} value={o.id} />)}
+                    </datalist>
                   </div>
                 )}
                 

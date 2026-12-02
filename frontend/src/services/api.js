@@ -783,15 +783,28 @@ export async function deleteAdminProduct(id) {
 }
 
 export async function getPublicProducts() {
-  if (!API_BASE) return [];
-  const res = await tryFetch('/api/public/products');
-  if (res && res.ok) {
-    try {
-      const data = await res.json();
-      return Array.isArray(data) ? data : [];
-    } catch (e) {
-      return [];
+  if (API_BASE) {
+    const res = await tryFetch('/api/public/products');
+    if (res && res.ok) {
+      try {
+        const data = await res.json();
+        if (Array.isArray(data)) return data;
+      } catch (e) {
+        // fall through
+      }
     }
+  }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CATALOG);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const defaultIds = new Set(DEFAULT_CATALOG.map((p) => p.id));
+        return parsed.filter((p) => !defaultIds.has(p.id));
+      }
+    }
+  } catch (e) {
+    // ignore
   }
   return [];
 }

@@ -81,7 +81,7 @@ export default function HomeCMSModule() {
           { id: 'brandPresentation', label: '2. Filosofía Jacqueline Tapia' },
           { id: 'categories', label: '3. Categorías' },
           { id: 'fineJewelry', label: '4. Joyería Fina & Gemas' },
-          { id: 'favorites', label: '5. Favoritos del Mes' },
+          { id: 'favorites', label: '5. Piezas que Inspiran' },
           { id: 'personalization', label: '6. Personalización' },
           { id: 'designPhilosophy', label: '7. Compromiso' },
           { id: 'stories', label: '8. Historias' }
@@ -247,27 +247,39 @@ export default function HomeCMSModule() {
       )}
 
       {/* Other tabs fallback */}
-      {['categories', 'favorites', 'designPhilosophy', 'stories'].includes(activeTab) && (
-        <div className="settings-card" style={{ background: '#fff', padding: '25px', border: '1px solid #eee' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <h3 style={{ textTransform: 'capitalize' }}><Layout size={18} /> Configuración de {activeTab}</h3>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input type="checkbox" checked={config[activeTab]?.enabled ?? true} onChange={() => handleToggle(activeTab)} />
-              <span>Sección Visible</span>
-            </label>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-            <div>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem' }}>Título</label>
-              <input type="text" className="setting-input" value={config[activeTab]?.title || ''} onChange={e => handleChange(activeTab, 'title', e.target.value)} style={{ width: '100%', padding: '10px' }} />
+      {['categories', 'favorites', 'designPhilosophy', 'stories'].includes(activeTab) && (() => {
+        const tabLabels = {
+          categories: 'Categorías',
+          favorites: 'Piezas que Inspiran',
+          designPhilosophy: 'Compromiso & Filosofía de Diseño',
+          stories: 'Historias que Inspiran',
+        };
+        return (
+          <div className="settings-card" style={{ background: '#fff', padding: '25px', border: '1px solid #eee' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3><Layout size={18} /> Configuración de {tabLabels[activeTab] || activeTab}</h3>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                <input type="checkbox" checked={config[activeTab]?.enabled ?? true} onChange={() => handleToggle(activeTab)} />
+                <span>Sección Visible</span>
+              </label>
             </div>
-            <div>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem' }}>Subtítulo o Tagline</label>
-              <input type="text" className="setting-input" value={config[activeTab]?.tagline || config[activeTab]?.subtitle || ''} onChange={e => handleChange(activeTab, config[activeTab]?.tagline !== undefined ? 'tagline' : 'subtitle', e.target.value)} style={{ width: '100%', padding: '10px' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem' }}>Título</label>
+                <input type="text" className="setting-input" value={config[activeTab]?.title || ''} onChange={e => handleChange(activeTab, 'title', e.target.value)} style={{ width: '100%', padding: '10px' }} />
+              </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem' }}>Subtítulo o Tagline</label>
+                <input type="text" className="setting-input" value={config[activeTab]?.tagline || config[activeTab]?.subtitle || ''} onChange={e => handleChange(activeTab, config[activeTab]?.tagline !== undefined ? 'tagline' : 'subtitle', e.target.value)} style={{ width: '100%', padding: '10px' }} />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem' }}>Descripción</label>
+                <textarea rows="3" className="setting-input" value={config[activeTab]?.description || ''} onChange={e => handleChange(activeTab, 'description', e.target.value)} style={{ width: '100%', padding: '10px' }} />
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

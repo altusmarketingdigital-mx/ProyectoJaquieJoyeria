@@ -750,3 +750,44 @@
 .toggle-switch input:checked + .slider:before {
   transform: translateX(24px);
 }
+
+/* DARK MODE SUPPORT FOR ADMIN PANEL */
+.admin-layout.admin-dark {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+.admin-layout.admin-dark .admin-topbar,
+.admin-layout.admin-dark .stat-card,
+.admin-layout.admin-dark .admin-table-container,
+.admin-layout.admin-dark .client-card,
+.admin-layout.admin-dark .catalog-card,
+.admin-layout.admin-dark .settings-card {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+.admin-layout.admin-dark h1,
+.admin-layout.admin-dark h2,
+.admin-layout.admin-dark h3,
+.admin-layout.admin-dark h4,
+.admin-layout.admin-dark .stat-value,
+.admin-layout.admin-dark .catalog-name,
+.admin-layout.admin-dark td {
+  color: #f8fafc !important;
+}
+.admin-layout.admin-dark th {
+  background-color: #0f172a !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+.admin-layout.admin-dark tr,
+.admin-layout.admin-dark .setting-item {
+  border-color: #334155 !important;
+}
+.admin-layout.admin-dark input,
+.admin-layout.admin-dark select,
+.admin-layout.admin-dark textarea {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+}

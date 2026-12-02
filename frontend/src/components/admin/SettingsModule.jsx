@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Save, Bell, Shield, Monitor, X } from 'lucide-react';
 import { getStoreSettings, saveStoreSettings, updateAdminPassword } from '../../services/api';
 
-export default function SettingsModule() {
+export default function SettingsModule({ onDarkModeChange }) {
   const [settings, setSettings] = useState(() => getStoreSettings());
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -10,6 +10,13 @@ export default function SettingsModule() {
   const [showPwdModal, setShowPwdModal] = useState(false);
   const [pwdForm, setPwdForm] = useState({ current: '', next: '', confirm: '' });
   const [pwdError, setPwdError] = useState('');
+
+  const handleToggleDarkMode = (checked) => {
+    const next = { ...settings, darkMode: checked };
+    setSettings(next);
+    saveStoreSettings(next);
+    if (onDarkModeChange) onDarkModeChange(checked);
+  };
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -85,7 +92,7 @@ export default function SettingsModule() {
                 <input
                   type="checkbox"
                   checked={settings.darkMode}
-                  onChange={(e) => setSettings({ ...settings, darkMode: e.target.checked })}
+                  onChange={(e) => handleToggleDarkMode(e.target.checked)}
                 />
                 <span className="slider"></span>
               </label>
