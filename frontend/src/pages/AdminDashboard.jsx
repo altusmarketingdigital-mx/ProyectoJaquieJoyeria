@@ -22,13 +22,30 @@ import SettingsModule from '../components/admin/SettingsModule';
 import CertificatesModule from '../components/admin/CertificatesModule';
 import CatalogModule from '../components/admin/CatalogModule';
 import HomeCMSModule from '../components/admin/HomeCMSModule';
-import { getOrders, createCertificate, openCertificateDocument } from '../services/api';
+import { getOrders, getClients, createCustomOrder, updateOrderStatus, createCertificate, openCertificateDocument } from '../services/api';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
+  const [clientCount, setClientCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [certRefreshKey, setCertRefreshKey] = useState(0);
+
+  const [showOrderModal, setShowOrderModal] = useState(false);
+  const [newOrderForm, setNewOrderForm] = useState({
+    nombre: '',
+    email: '',
+    telefono: '',
+    producto: 'Anillo de Compromiso',
+    material: 'Oro Amarillo 14K',
+    talla: '7',
+    total: '',
+    status: 'pending',
+    mensaje: ''
+  });
   
   const [showCertModal, setShowCertModal] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -48,26 +65,59 @@ export default function AdminDashboard() {
 
   const [currentView, setCurrentView] = useState('dashboard');
   
-  // (Effect and other functions remain the same)
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const token = localStorage.getItem('jwt');
-        if (!token) {
-          navigate('/login');
-          return;
-        }
-        
-        const data = await getOrders();
-        setOrders(Array.isArray(data) ? data : []);
-      } catch (err) {
-        setError("Error al cargar los pedidos");
-      } finally {
-        setLoading(false);
+  const loadDashboardData = async () => {
+    try {
+      const token = localStorage.getItem('jwt');
+      if (!token) {
+        navigate('/login');
+        return;
       }
-    };
-    fetchOrders();
+      
+      const [ordersData, clientsData] = await Promise.all([getOrders(), getClients()]);
+      setOrders(Array.isArray(ordersData) ? ordersData : []);
+      setClientCount(Array.isArray(clientsData) ? clientsData.length : 0);
+    } catch (err) {
+      setError("Error al cargar los pedidos");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDashboardData();
   }, [navigate]);
+
+  const handleCreateOrder = async (e) => {
+    e.preventDefault();
+    const res = await createCustomOrder({
+      userId: 'admin',
+      productId: newOrderForm.producto,
+      customization: {
+        ...newOrderForm,
+        total: newOrderForm.total ? `$${Number(newOrderForm.total).toLocaleString('es-MX')} MXN` : 'Por cotizar'
+      }
+    });
+    if (res.ok) {
+      setShowOrderModal(false);
+      setNewOrderForm({
+        nombre: '',
+        email: '',
+        telefono: '',
+        producto: 'Anillo de Compromiso',
+        material: 'Oro Amarillo 14K',
+        talla: '7',
+        total: '',
+        status: 'pending',
+        mensaje: ''
+      });
+      await loadDashboardData();
+    }
+  };
+
+  const handleOrderStatusChange = async (orderId, newStatus) => {
+    await updateOrderStatus(orderId, newStatus);
+    setOrders(prev => prev.map(o => (o.id === orderId ? { ...o, status: newStatus } : o)));
+  };
 
   const handleLogout = () => {
     localStorage.removeItem('jwt');
@@ -109,6 +159,7 @@ export default function AdminDashboard() {
       if (result.ok) {
         alert('Certificado generado exitosamente');
         setShowCertModal(false);
+        setCertRefreshKey(k => k + 1);
         openCertificateDocument(targetOrderId, result.certificate || null);
       } else {
         alert('Error al generar el certificado. Verifique que el Folio sea correcto.');
@@ -131,9 +182,29 @@ export default function AdminDashboard() {
   if (loading) return <div className="loading" style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Cargando...</div>;
   if (error) return <div className="error" style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'red' }}>{error}</div>;
 
+  const filteredDashboardOrders = globalSearch.trim()
+    ? orders.filter(
+        o =>
+          (o.id || '').toLowerCase().includes(globalSearch.toLowerCase()) ||
+          (o.client || '').toLowerCase().includes(globalSearch.toLowerCase()) ||
+          (o.item || '').toLowerCase().includes(globalSearch.toLowerCase())
+      )
+    : orders;
+
+  const pendingOrdersCount = orders.filter(o => o.status === 'pending').length;
+
   const renderContent = () => {
     if (currentView === 'pedidos') {
-      return <OrdersModule orders={orders} viewOrder={viewOrder} openCertModal={openCertModal} getStatusBadge={getStatusBadge} />;
+      return (
+        <OrdersModule
+          orders={orders}
+          viewOrder={viewOrder}
+          openCertModal={openCertModal}
+          getStatusBadge={getStatusBadge}
+          onOpenNewOrder={() => setShowOrderModal(true)}
+          onStatusChange={handleOrderStatusChange}
+        />
+      );
     }
     if (currentView === 'clientes') {
       return <ClientsModule />;
@@ -145,7 +216,7 @@ export default function AdminDashboard() {
       return <HomeCMSModule />;
     }
     if (currentView === 'certificados') {
-      return <CertificatesModule openCertModal={openCertModal} />;
+      return <CertificatesModule openCertModal={openCertModal} refreshKey={certRefreshKey} />;
     }
     if (currentView === 'ajustes') {
       return <SettingsModule />;
@@ -156,7 +227,7 @@ export default function AdminDashboard() {
       <div className="admin-content-area">
         <div className="admin-page-header">
           <h1>Resumen General</h1>
-          <button className="btn-premium filled small">+ Nuevo Pedido</button>
+          <button className="btn-premium filled small" onClick={() => setShowOrderModal(true)}>+ Nuevo Pedido</button>
         </div>
 
         <div className="dashboard-stats">
@@ -175,16 +246,16 @@ export default function AdminDashboard() {
               <div className="stat-icon"><ShoppingBag size={20} /></div>
             </div>
             <div className="stat-value">{orders.length}</div>
-            <div className="stat-trend trend-up">↑ 2 nuevos hoy</div>
+            <div className="stat-trend trend-up">↑ {pendingOrdersCount} pendientes</div>
           </div>
           
           <div className="stat-card">
             <div className="stat-header">
-              <span className="stat-title">Nuevos Clientes</span>
+              <span className="stat-title">Clientes Registrados</span>
               <div className="stat-icon"><UserPlus size={20} /></div>
             </div>
-            <div className="stat-value">12</div>
-            <div className="stat-trend trend-down">↓ 3% vs mes anterior</div>
+            <div className="stat-value">{clientCount}</div>
+            <div className="stat-trend trend-up">Directorio activo</div>
           </div>
         </div>
 
@@ -204,7 +275,7 @@ export default function AdminDashboard() {
               </tr>
             </thead>
             <tbody>
-              {orders.map(order => (
+              {filteredDashboardOrders.map(order => (
                 <tr key={order.id}>
                   <td style={{fontWeight: '600'}}>{order.id}</td>
                   <td>{order.date}</td>
@@ -224,7 +295,7 @@ export default function AdminDashboard() {
                   </td>
                 </tr>
               ))}
-              {orders.length === 0 && (
+              {filteredDashboardOrders.length === 0 && (
                 <tr>
                   <td colSpan="7" style={{textAlign: 'center', padding: '40px', color: '#888'}}>
                     No hay pedidos recientes.
@@ -294,17 +365,134 @@ export default function AdminDashboard() {
         <header className="admin-topbar">
           <div className="topbar-search">
             <Search size={18} color="#aaa" />
-            <input type="text" placeholder="Buscar pedidos, clientes..." />
+            <input
+              type="text"
+              placeholder="Buscar pedidos, clientes..."
+              value={globalSearch}
+              onChange={(e) => {
+                setGlobalSearch(e.target.value);
+                if (currentView !== 'dashboard') setCurrentView('dashboard');
+              }}
+            />
           </div>
-          <div className="topbar-actions">
-            <Bell size={20} color="#555" style={{ cursor: 'pointer' }} />
-            <div className="profile-avatar">A</div>
+          <div className="topbar-actions" style={{ position: 'relative' }}>
+            <button
+              type="button"
+              onClick={() => setShowNotifications(s => !s)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', position: 'relative', padding: '4px' }}
+              title="Notificaciones"
+            >
+              <Bell size={20} color="#555" />
+              {pendingOrdersCount > 0 && (
+                <span style={{
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                  background: '#c9a66b',
+                  color: '#fff',
+                  fontSize: '0.65rem',
+                  width: '15px',
+                  height: '15px',
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  {pendingOrdersCount}
+                </span>
+              )}
+            </button>
+            {showNotifications && (
+              <div style={{
+                position: 'absolute',
+                top: '44px',
+                right: '0',
+                width: '280px',
+                background: '#fff',
+                border: '1px solid #e5e5e5',
+                borderRadius: '10px',
+                boxShadow: '0 10px 30px rgba(0,0,0,0.12)',
+                padding: '14px',
+                zIndex: 50
+              }}>
+                <div style={{ fontWeight: 600, marginBottom: '8px', fontSize: '0.9rem' }}>Notificaciones</div>
+                <p style={{ fontSize: '0.84rem', color: '#555', marginBottom: '10px' }}>
+                  Tienes <strong>{pendingOrdersCount}</strong> pedido(s) pendiente(s) y <strong>{orders.length}</strong> pedido(s) en total.
+                </p>
+                <button
+                  type="button"
+                  className="btn-premium filled small"
+                  style={{ width: '100%', padding: '8px 12px', fontSize: '0.8rem' }}
+                  onClick={() => { setShowNotifications(false); setCurrentView('pedidos'); }}
+                >
+                  Ir a Pedidos
+                </button>
+              </div>
+            )}
+            <div className="profile-avatar" title="Administrador">A</div>
           </div>
         </header>
 
         {/* CONTENT AREA */}
         {renderContent()}
       </main>
+
+      {/* NEW ORDER MODAL */}
+      {showOrderModal && (
+        <div className="modal-overlay" style={{ overflowY: 'auto', padding: '20px 0' }} onClick={() => setShowOrderModal(false)}>
+          <div className="modal-content-glass" style={{ maxWidth: '540px', margin: 'auto', width: '92%' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginBottom: '5px' }}>Registrar Nuevo Pedido</h3>
+            <p style={{ marginBottom: '18px', color: '#666', fontSize: '0.9rem' }}>Crea un nuevo pedido personalizado en el sistema.</p>
+            <form onSubmit={handleCreateOrder}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '0.85rem', color: '#555' }}>Nombre del Cliente</label>
+                  <input type="text" className="glass-input" value={newOrderForm.nombre} onChange={e => setNewOrderForm({...newOrderForm, nombre: e.target.value})} placeholder="Ej. Laura Gómez" required />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '0.85rem', color: '#555' }}>Correo del Cliente</label>
+                  <input type="email" className="glass-input" value={newOrderForm.email} onChange={e => setNewOrderForm({...newOrderForm, email: e.target.value})} placeholder="cliente@ejemplo.com" required />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '0.85rem', color: '#555' }}>Tipo de Pieza</label>
+                  <select className="glass-input" value={newOrderForm.producto} onChange={e => setNewOrderForm({...newOrderForm, producto: e.target.value})}>
+                    <option value="Anillo de Compromiso">Anillo de Compromiso</option>
+                    <option value="Churumbela">Churumbela</option>
+                    <option value="Argollas Nupciales">Argollas Nupciales</option>
+                    <option value="Dije Personalizado">Dije Personalizado</option>
+                    <option value="Broqueles">Broqueles</option>
+                    <option value="Mancuernillas">Mancuernillas</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '0.85rem', color: '#555' }}>Material</label>
+                  <input type="text" className="glass-input" value={newOrderForm.material} onChange={e => setNewOrderForm({...newOrderForm, material: e.target.value})} placeholder="Ej. Oro Blanco 18K" required />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '0.85rem', color: '#555' }}>Total Estimado (MXN)</label>
+                  <input type="number" className="glass-input" value={newOrderForm.total} onChange={e => setNewOrderForm({...newOrderForm, total: e.target.value})} placeholder="Ej. 28500" />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '0.85rem', color: '#555' }}>Estado</label>
+                  <select className="glass-input" value={newOrderForm.status} onChange={e => setNewOrderForm({...newOrderForm, status: e.target.value})}>
+                    <option value="pending">Pendiente</option>
+                    <option value="processing">En Producción</option>
+                    <option value="completed">Completado</option>
+                  </select>
+                </div>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontSize: '0.85rem', color: '#555' }}>Especificaciones / Grabado</label>
+                  <input type="text" className="glass-input" value={newOrderForm.mensaje} onChange={e => setNewOrderForm({...newOrderForm, mensaje: e.target.value})} placeholder="Detalles de gema, talla o grabado" />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '20px' }}>
+                <button type="button" onClick={() => setShowOrderModal(false)} className="btn-secondary" style={{ padding: '10px 20px', border: 'none' }}>Cancelar</button>
+                <button type="submit" className="btn-premium filled small" style={{ padding: '10px 25px' }}>Guardar Pedido</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* CERTIFICATE MODAL */}
       {showCertModal && (

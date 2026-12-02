@@ -49,16 +49,16 @@ export default function QuotationView() {
           </div>
           <div className="meta-section">
             <h3>COTIZACIÓN</h3>
-            <p><strong>Folio:</strong> #{orderId || 'JT-0924'}</p>
-            <p><strong>Fecha:</strong> {new Date().toLocaleDateString()}</p>
+            <p><strong>Folio:</strong> #{order?.id || orderId || 'JT-0924'}</p>
+            <p><strong>Fecha:</strong> {order?.date || new Date().toLocaleDateString('es-MX')}</p>
           </div>
         </div>
 
         <div className="invoice-client">
           <h4>Datos del Cliente</h4>
-          <p><strong>Nombre:</strong> Ana García</p>
-          <p><strong>Correo:</strong> ana@ejemplo.com</p>
-          <p><strong>Teléfono:</strong> 55 1234 5678</p>
+          <p><strong>Nombre:</strong> {order?.clientName || order?.user?.email?.split('@')[0] || 'Ana García'}</p>
+          <p><strong>Correo:</strong> {order?.client || order?.user?.email || 'ana@ejemplo.com'}</p>
+          <p><strong>Teléfono:</strong> {order?.phone || '33 3842 7017'}</p>
         </div>
 
         <table className="invoice-table">
@@ -71,41 +71,27 @@ export default function QuotationView() {
           <tbody>
             <tr>
               <td>
-                <div className="item-name">Anillo de Compromiso - Diseño a Medida</div>
+                <div className="item-name">{order?.item || 'Anillo de Compromiso - Diseño a Medida'}</div>
                 <div className="item-desc">
-                  Material: Oro Amarillo 18k<br/>
-                  Talla: 7<br/>
-                  Detalles: Diamante central corte brillante (0.5 ct), montura clásica de 6 uñas.
+                  Material: {order?.material || 'Oro Amarillo 18k'}<br/>
+                  {order?.talla ? (<>Talla: {order.talla}<br/></>) : null}
+                  Detalles: {order?.mensaje || 'Diamante central corte brillante (0.5 ct), montura clásica de 6 uñas.'}
                 </div>
               </td>
-              <td className="item-price" style={{textAlign: 'right', verticalAlign: 'top'}}>$ 28,500.00 MXN</td>
-            </tr>
-            <tr>
-              <td>
-                <div className="item-name">Servicio de Grabado</div>
-                <div className="item-desc">Interior de la banda: "A & B 2026"</div>
-              </td>
-              <td className="item-price" style={{textAlign: 'right', verticalAlign: 'top'}}>$ 500.00 MXN</td>
+              <td className="item-price" style={{textAlign: 'right', verticalAlign: 'top'}}>{order?.total || '$ 28,500.00 MXN'}</td>
             </tr>
           </tbody>
         </table>
 
         <div className="invoice-totals">
-          <div className="total-row">
-            <span>Subtotal:</span>
-            <span>$ 29,000.00 MXN</span>
-          </div>
-          <div className="total-row">
-            <span>IVA (16%):</span>
-            <span>$ 4,640.00 MXN</span>
-          </div>
           <div className="total-row grand">
-            <span>Total:</span>
-            <span className="amount">$ 33,640.00 MXN</span>
+            <span>Total Estimado:</span>
+            <span className="amount">{order?.total || '$ 33,640.00 MXN'}</span>
           </div>
         </div>
 
         <div className="invoice-actions">
+          <button className="btn-secondary" onClick={() => navigate('/admin')}>Volver al Panel</button>
           <button className="btn-secondary" onClick={requestAdjustment}>Solicitar Ajuste</button>
           <button className="btn-premium filled" onClick={acceptQuotation}>Aceptar y Continuar</button>
         </div>

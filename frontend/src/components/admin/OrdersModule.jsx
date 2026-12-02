@@ -1,14 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import { Eye, Award, Search, Filter } from 'lucide-react';
 
-export default function OrdersModule({ orders, viewOrder, openCertModal, getStatusBadge }) {
+export default function OrdersModule({ orders, viewOrder, openCertModal, getStatusBadge, onOpenNewOrder, onStatusChange }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
   const filteredOrders = useMemo(() => {
     return orders.filter(order => {
       const matchesSearch = order.id.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                            order.client.toLowerCase().includes(searchTerm.toLowerCase());
+                            order.client.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            (order.item || '').toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
@@ -18,7 +19,7 @@ export default function OrdersModule({ orders, viewOrder, openCertModal, getStat
     <div className="admin-content-area fade-in">
       <div className="admin-page-header">
         <h1>Gestión de Pedidos</h1>
-        <button className="btn-premium filled small">+ Nuevo Pedido</button>
+        <button className="btn-premium filled small" onClick={onOpenNewOrder}>+ Nuevo Pedido</button>
       </div>
 
       <div className="module-controls">
@@ -64,7 +65,28 @@ export default function OrdersModule({ orders, viewOrder, openCertModal, getStat
                 <td>{order.client}</td>
                 <td>{order.item}</td>
                 <td style={{fontWeight: '500'}}>{order.total}</td>
-                <td>{getStatusBadge(order.status)}</td>
+                <td>
+                  {onStatusChange ? (
+                    <select
+                      value={order.status}
+                      onChange={(e) => onStatusChange(order.id, e.target.value)}
+                      style={{
+                        padding: '4px 8px',
+                        borderRadius: '12px',
+                        border: '1px solid #ddd',
+                        fontSize: '0.8rem',
+                        background: '#fff',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <option value="pending">Pendiente</option>
+                      <option value="processing">En Producción</option>
+                      <option value="completed">Completado</option>
+                    </select>
+                  ) : (
+                    getStatusBadge(order.status)
+                  )}
+                </td>
                 <td style={{textAlign: 'right'}}>
                   <div className="action-buttons" style={{justifyContent: 'flex-end'}}>
                     <button className="btn-icon-soft" onClick={() => viewOrder(order.id)} title="Ver Detalles">

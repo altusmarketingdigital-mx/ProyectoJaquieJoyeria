@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
   ORDERS: 'jt_prod_orders_v1',
   CERTIFICATES: 'jt_prod_certificates_v1',
   CATALOG: 'jt_prod_catalog_v1',
+  SETTINGS: 'jt_prod_settings_v1',
 };
 
 const DEFAULT_USERS = [
@@ -389,17 +390,95 @@ export async function createCustomOrder({ userId, productId, customization }) {
     client: customization?.email || 'cliente@jacquelinetapia.com',
     clientName: customization?.nombre || 'Cliente',
     phone: customization?.telefono || '',
-    item: `${customization?.producto || productId || 'Joya Personalizada'} · ${customization?.material || ''}`.trim(),
+    item: customization?.item || `${customization?.producto || productId || 'Joya Personalizada'}${customization?.material ? ' · ' + customization.material : ''}`,
     material: customization?.material || 'Oro 14K',
     talla: customization?.talla || '',
     mensaje: customization?.mensaje || '',
-    total: 'Por cotizar',
-    status: 'pending',
+    total: customization?.total || 'Por cotizar',
+    status: customization?.status || 'pending',
     createdAt: new Date().toISOString(),
   };
   orders.unshift(newOrder);
   writeStore(STORAGE_KEYS.ORDERS, orders);
   return { ok: true, order: newOrder };
+}
+
+export async function updateOrderStatus(orderId, newStatus) {
+  const orders = readStore(STORAGE_KEYS.ORDERS, DEFAULT_ORDERS);
+  const idx = orders.findIndex((o) => o.id === orderId);
+  if (idx >= 0) {
+    orders[idx] = { ...orders[idx], status: newStatus };
+    writeStore(STORAGE_KEYS.ORDERS, orders);
+  }
+  return { ok: true, orders };
+}
+
+export async function createClientRecord({ email, name, phone }) {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  if (!normalizedEmail) return { ok: false, error: 'Correo requerido' };
+  const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+  if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+    return { ok: false, error: 'Ya existe un cliente con ese correo' };
+  }
+  const newClient = {
+    id: `usr-${Date.now()}`,
+    email: normalizedEmail,
+    name: (name || '').trim() || normalizedEmail.split('@')[0],
+    phone: (phone || '').trim(),
+    password: 'password123',
+    role: 'CLIENT',
+    createdAt: new Date().toISOString(),
+  };
+  users.unshift(newClient);
+  writeStore(STORAGE_KEYS.USERS, users);
+  return { ok: true, client: { ...newClient, totalOrders: 0 } };
+}
+
+export function getStoreSettings() {
+  const defaults = {
+    storeName: 'Jacqueline Tapia Joyería',
+    darkMode: false,
+    orderAlerts: true,
+    notificationEmail: 'admin@example.com',
+    twoFactor: false,
+  };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    if (raw) return { ...defaults, ...JSON.parse(raw) };
+  } catch (e) {
+    // ignore
+  }
+  return defaults;
+}
+
+export function saveStoreSettings(settings) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+export function updateAdminPassword(currentPassword, newPassword) {
+  const token = localStorage.getItem('jwt');
+  if (!token) return { ok: false, error: 'Sesión no válida' };
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+    const idx = users.findIndex(
+      (u) => u.id === payload.userId || (payload.email && u.email.toLowerCase() === payload.email.toLowerCase())
+    );
+    if (idx < 0) return { ok: false, error: 'Usuario no encontrado' };
+    if (users[idx].password !== currentPassword) {
+      return { ok: false, error: 'La contraseña actual es incorrecta' };
+    }
+    users[idx] = { ...users[idx], password: newPassword };
+    writeStore(STORAGE_KEYS.USERS, users);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'No se pudo actualizar la contraseña' };
+  }
 }
 
 // ==========================================
@@ -428,6 +507,8 @@ export async function getClients() {
     clientMap.set(u.email.toLowerCase(), {
       id: u.id,
       email: u.email,
+      name: u.name || u.email.split('@')[0],
+      phone: u.phone || '',
       createdAt: u.createdAt || new Date().toISOString(),
       totalOrders: 0,
     });
@@ -440,6 +521,8 @@ export async function getClients() {
       clientMap.set(key, {
         id: `cli-order-${idx}`,
         email: o.client,
+        name: o.clientName || o.client.split('@')[0],
+        phone: o.phone || '',
         createdAt: o.createdAt || new Date().toISOString(),
         totalOrders: 1,
       });

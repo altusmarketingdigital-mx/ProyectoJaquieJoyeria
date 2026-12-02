@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Search, FileText, Download, Eye } from 'lucide-react';
 import { getCertificates, openCertificateDocument } from '../../services/api';
 
-export default function CertificatesModule({ openCertModal }) {
+export default function CertificatesModule({ openCertModal, refreshKey = 0 }) {
   const [certificates, setCertificates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -20,7 +20,7 @@ export default function CertificatesModule({ openCertModal }) {
       }
     };
     fetchCertificates();
-  }, []);
+  }, [refreshKey]);
 
   const filteredCerts = useMemo(() => {
     return certificates.filter(cert => {
