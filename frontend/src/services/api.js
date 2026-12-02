@@ -1,0 +1,714 @@
+// Unified API service for Jacqueline Tapia Joyería
+// Uses VITE_API_URL or local Express server on localhost when available,
+// and seamlessly falls back to persistent localStorage storage in static production (Vercel).
+
+const isLocalhost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+export const API_BASE = import.meta.env.VITE_API_URL || (isLocalhost ? 'http://localhost:4000' : '');
+
+const STORAGE_KEYS = {
+  USERS: 'jt_prod_users_v1',
+  ORDERS: 'jt_prod_orders_v1',
+  CERTIFICATES: 'jt_prod_certificates_v1',
+  CATALOG: 'jt_prod_catalog_v1',
+};
+
+const DEFAULT_USERS = [
+  {
+    id: 'usr-admin-1',
+    email: 'demo@admin',
+    password: 'password123',
+    role: 'ADMIN',
+    createdAt: '2026-06-15T10:00:00.000Z',
+  },
+  {
+    id: 'usr-admin-2',
+    email: 'demo@admin.com',
+    password: 'password123',
+    role: 'ADMIN',
+    createdAt: '2026-06-15T10:05:00.000Z',
+  },
+  {
+    id: 'usr-admin-3',
+    email: 'admin@example.com',
+    password: 'password123',
+    role: 'ADMIN',
+    createdAt: '2026-06-15T10:10:00.000Z',
+  },
+  {
+    id: 'usr-client-1',
+    email: 'client@example.com',
+    password: 'password123',
+    role: 'CLIENT',
+    createdAt: '2026-06-20T14:30:00.000Z',
+  },
+  {
+    id: 'usr-client-2',
+    email: 'ana.garcia@ejemplo.com',
+    password: 'password123',
+    role: 'CLIENT',
+    createdAt: '2026-06-22T16:15:00.000Z',
+  },
+];
+
+const DEFAULT_ORDERS = [
+  {
+    id: 'JT-2026-001',
+    date: '26/6/2026',
+    client: 'ana.garcia@ejemplo.com',
+    clientName: 'Ana García',
+    phone: '33 3842 7017',
+    item: 'Anillo de Compromiso · Solitario Diamante 18K',
+    material: 'Oro Amarillo 18K',
+    talla: '7',
+    mensaje: 'Diamante central corte brillante (0.8 ct), montura clásica de 6 uñas.',
+    total: '$33,640 MXN',
+    status: 'completed',
+    createdAt: '2026-06-26T12:00:00.000Z',
+  },
+  {
+    id: 'JT-2026-002',
+    date: '28/6/2026',
+    client: 'client@example.com',
+    clientName: 'Carlos Mendoza',
+    phone: '33 1520 6300',
+    item: 'Churumbela Completa · Oro Blanco 14K',
+    material: 'Oro Blanco 14K',
+    talla: '6.5',
+    mensaje: 'Churumbela con diamantes naturales y grabado interior personalizado.',
+    total: '$32,000 MXN',
+    status: 'processing',
+    createdAt: '2026-06-28T15:30:00.000Z',
+  },
+  {
+    id: 'JT-2026-003',
+    date: '30/6/2026',
+    client: 'demo@admin',
+    clientName: 'Sofía Martínez',
+    phone: '33 2410 8890',
+    item: 'Argollas Nupciales · Par Oro Rosa 14K',
+    material: 'Oro Rosa 14K',
+    talla: '6 / 9',
+    mensaje: 'Acabado espejo con diamante incrustado en el interior.',
+    total: '$42,500 MXN',
+    status: 'pending',
+    createdAt: '2026-06-30T11:20:00.000Z',
+  },
+];
+
+const DEFAULT_CERTIFICATES = [
+  {
+    id: 'cert-1',
+    certificateNumber: 'JT-CERT-2026-001',
+    orderId: 'JT-2026-001',
+    createdAt: '2026-06-26T18:00:00.000Z',
+    modelo: 'Anillo Solitario Diamante',
+    material: 'Oro Amarillo 18K',
+    weight: '3.450',
+    carat: '0.80',
+    pureza: 'VVS1',
+    color: 'F (Incoloro)',
+    corte: 'Brillante Redondo',
+    piedraNatural: 'Diamante Natural',
+    imagenJoyaUrl: '/images/anillo_compromiso.png',
+    gemDetails: 'Certificación GIA · Montura 6 uñas',
+  },
+];
+
+const DEFAULT_CATALOG = [
+  {
+    id: 'cat-1',
+    name: 'Eternity | Paco',
+    category: 'Anillo',
+    material: 'Oro Blanco 14K',
+    gemstone: 'Diamantes Naturales',
+    priceBase: 32000,
+    imageUrl: '/images/churumbela.png',
+  },
+  {
+    id: 'cat-2',
+    name: 'Dije | Marta',
+    category: 'Collar',
+    material: 'Oro Amarillo 14K',
+    gemstone: 'Esmeralda Natural',
+    priceBase: 18900,
+    imageUrl: '/images/dijes.png',
+  },
+  {
+    id: 'cat-3',
+    name: 'Broquel | Mariajo',
+    category: 'Aretes',
+    material: 'Oro Amarillo 14K',
+    gemstone: 'Diamante',
+    priceBase: 14200,
+    imageUrl: '/images/broqueles.png',
+  },
+  {
+    id: 'cat-4',
+    name: 'Conjunto Argollas | Monse',
+    category: 'Anillo',
+    material: 'Oro Rosa 14K',
+    gemstone: 'Diamantes Pavé',
+    priceBase: 42500,
+    imageUrl: '/images/argollas.png',
+  },
+];
+
+function readStore(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {
+    // ignore storage errors
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(fallback));
+  } catch (e) {
+    // ignore storage errors
+  }
+  return [...fallback];
+}
+
+function writeStore(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (e) {
+    // ignore storage errors
+  }
+}
+
+function createToken(payload) {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = btoa(
+    JSON.stringify({
+      ...payload,
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7,
+    })
+  );
+  return `${header}.${body}.jt_prod_signature`;
+}
+
+function isLocalDemoToken(token) {
+  return typeof token === 'string' && token.endsWith('.jt_prod_signature');
+}
+
+async function tryFetch(path, options = {}) {
+  if (!API_BASE) return null;
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    return res;
+  } catch (err) {
+    return null;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// ==========================================
+// AUTH
+// ==========================================
+export async function loginUser({ email, password }) {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+
+  const res = await tryFetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: normalizedEmail, password }),
+  });
+
+  if (res) {
+    try {
+      const data = await res.json();
+      if (res.ok) {
+        return { ok: true, token: data.token, user: data.user };
+      }
+      return { ok: false, error: data.error || 'Credenciales inválidas' };
+    } catch (e) {
+      // fall through to local auth
+    }
+  }
+
+  const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+  const found = users.find(
+    (u) => u.email.toLowerCase() === normalizedEmail && u.password === password
+  );
+
+  if (!found) {
+    return { ok: false, error: 'Credenciales inválidas' };
+  }
+
+  const token = createToken({ userId: found.id, email: found.email, role: found.role });
+  return {
+    ok: true,
+    token,
+    user: { id: found.id, email: found.email, role: found.role },
+  };
+}
+
+export async function registerUser({ email, password }) {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+
+  const res = await tryFetch('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: normalizedEmail, password }),
+  });
+
+  if (res) {
+    try {
+      const data = await res.json();
+      if (res.ok) {
+        return { ok: true, token: data.token, user: data.user };
+      }
+      return { ok: false, error: data.error || 'No se pudo crear la cuenta' };
+    } catch (e) {
+      // fall through
+    }
+  }
+
+  const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+  if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+    return { ok: false, error: 'Este correo ya está registrado' };
+  }
+
+  const newUser = {
+    id: `usr-${Date.now()}`,
+    email: normalizedEmail,
+    password,
+    role: 'CLIENT',
+    createdAt: new Date().toISOString(),
+  };
+  users.push(newUser);
+  writeStore(STORAGE_KEYS.USERS, users);
+
+  const token = createToken({ userId: newUser.id, email: newUser.email, role: newUser.role });
+  return {
+    ok: true,
+    token,
+    user: { id: newUser.id, email: newUser.email, role: newUser.role },
+  };
+}
+
+// ==========================================
+// ORDERS
+// ==========================================
+export async function getOrders() {
+  const token = localStorage.getItem('jwt');
+  if (token && !isLocalDemoToken(token)) {
+    const res = await tryFetch('/api/orders', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res && res.ok) {
+      try {
+        return await res.json();
+      } catch (e) {
+        // fall back
+      }
+    }
+  }
+  return readStore(STORAGE_KEYS.ORDERS, DEFAULT_ORDERS);
+}
+
+export async function getOrderById(orderId) {
+  const token = localStorage.getItem('jwt');
+  if (token && !isLocalDemoToken(token)) {
+    const res = await tryFetch(`/api/orders/${orderId}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res && res.ok) {
+      try {
+        return await res.json();
+      } catch (e) {
+        // fall back
+      }
+    }
+  }
+  const orders = readStore(STORAGE_KEYS.ORDERS, DEFAULT_ORDERS);
+  return (
+    orders.find((o) => o.id === orderId || o.id === `JT-${orderId}`) || {
+      id: orderId,
+      date: new Date().toLocaleDateString('es-MX'),
+      client: 'ana.garcia@ejemplo.com',
+      clientName: 'Ana García',
+      phone: '33 3842 7017',
+      item: 'Anillo de Compromiso - Diseño a Medida',
+      material: 'Oro Amarillo 18K',
+      talla: '7',
+      mensaje: 'Diamante central corte brillante (0.5 ct), montura clásica de 6 uñas.',
+      total: '$33,640.00 MXN',
+      status: 'pending',
+    }
+  );
+}
+
+export async function createCustomOrder({ userId, productId, customization }) {
+  const token = localStorage.getItem('jwt');
+  if (token && !isLocalDemoToken(token)) {
+    const res = await tryFetch('/api/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ userId, productId, customization }),
+    });
+    if (res && res.ok) {
+      try {
+        return { ok: true, order: await res.json() };
+      } catch (e) {
+        return { ok: true };
+      }
+    }
+  }
+
+  const orders = readStore(STORAGE_KEYS.ORDERS, DEFAULT_ORDERS);
+  const newOrder = {
+    id: `JT-${new Date().getFullYear()}-${String(orders.length + 1).padStart(3, '0')}`,
+    date: new Date().toLocaleDateString('es-MX'),
+    client: customization?.email || 'cliente@jacquelinetapia.com',
+    clientName: customization?.nombre || 'Cliente',
+    phone: customization?.telefono || '',
+    item: `${customization?.producto || productId || 'Joya Personalizada'} · ${customization?.material || ''}`.trim(),
+    material: customization?.material || 'Oro 14K',
+    talla: customization?.talla || '',
+    mensaje: customization?.mensaje || '',
+    total: 'Por cotizar',
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+  orders.unshift(newOrder);
+  writeStore(STORAGE_KEYS.ORDERS, orders);
+  return { ok: true, order: newOrder };
+}
+
+// ==========================================
+// CLIENTS
+// ==========================================
+export async function getClients() {
+  const token = localStorage.getItem('jwt');
+  if (token && !isLocalDemoToken(token)) {
+    const res = await tryFetch('/api/admin/clients', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res && res.ok) {
+      try {
+        return await res.json();
+      } catch (e) {
+        // fall back
+      }
+    }
+  }
+
+  const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+  const orders = readStore(STORAGE_KEYS.ORDERS, DEFAULT_ORDERS);
+
+  const clientMap = new Map();
+  users.forEach((u) => {
+    clientMap.set(u.email.toLowerCase(), {
+      id: u.id,
+      email: u.email,
+      createdAt: u.createdAt || new Date().toISOString(),
+      totalOrders: 0,
+    });
+  });
+
+  orders.forEach((o, idx) => {
+    const key = (o.client || '').toLowerCase();
+    if (!key) return;
+    if (!clientMap.has(key)) {
+      clientMap.set(key, {
+        id: `cli-order-${idx}`,
+        email: o.client,
+        createdAt: o.createdAt || new Date().toISOString(),
+        totalOrders: 1,
+      });
+    } else {
+      clientMap.get(key).totalOrders += 1;
+    }
+  });
+
+  return Array.from(clientMap.values());
+}
+
+// ==========================================
+// CERTIFICATES
+// ==========================================
+export async function getCertificates() {
+  const token = localStorage.getItem('jwt');
+  if (token && !isLocalDemoToken(token)) {
+    const res = await tryFetch('/api/admin/certificates', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res && res.ok) {
+      try {
+        return await res.json();
+      } catch (e) {
+        // fall back
+      }
+    }
+  }
+  return readStore(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
+}
+
+export async function createCertificate(orderId, certData) {
+  const token = localStorage.getItem('jwt');
+  if (token && !isLocalDemoToken(token)) {
+    const res = await tryFetch(`/api/orders/${orderId}/certificate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(certData),
+    });
+    if (res && res.ok) {
+      return { ok: true, remote: true, orderId };
+    }
+  }
+
+  const certs = readStore(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
+  const existingIdx = certs.findIndex((c) => c.orderId === orderId);
+  const record = {
+    id: existingIdx >= 0 ? certs[existingIdx].id : `cert-${Date.now()}`,
+    certificateNumber:
+      existingIdx >= 0
+        ? certs[existingIdx].certificateNumber
+        : `JT-CERT-${new Date().getFullYear()}-${String(certs.length + 1).padStart(3, '0')}`,
+    orderId,
+    createdAt: new Date().toISOString(),
+    modelo: certData.modelo || '',
+    material: certData.material || '',
+    weight: certData.weight || '',
+    carat: certData.carat || '',
+    pureza: certData.pureza || '',
+    color: certData.color || '',
+    corte: certData.corte || '',
+    piedraNatural: certData.piedraNatural || '',
+    imagenJoyaUrl: certData.imagenJoyaUrl || '/images/ring.png',
+    gemDetails: certData.gemDetails || '',
+  };
+
+  if (existingIdx >= 0) {
+    certs[existingIdx] = record;
+  } else {
+    certs.unshift(record);
+  }
+  writeStore(STORAGE_KEYS.CERTIFICATES, certs);
+  return { ok: true, remote: false, certificate: record };
+}
+
+export function openCertificateDocument(orderId, certOverride = null) {
+  const token = localStorage.getItem('jwt');
+  if (API_BASE && token && !isLocalDemoToken(token) && !certOverride) {
+    window.open(`${API_BASE}/api/orders/${orderId}/certificate/pdf`, '_blank');
+    return;
+  }
+
+  const certs = readStore(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
+  const cert =
+    certOverride ||
+    certs.find((c) => c.orderId === orderId) || {
+      certificateNumber: `JT-CERT-${orderId}`,
+      orderId,
+      modelo: 'Joya Personalizada',
+      material: 'Oro 14K',
+      weight: '',
+      carat: '',
+      pureza: '',
+      color: '',
+      corte: '',
+      piedraNatural: '',
+      imagenJoyaUrl: '/images/ring.png',
+      gemDetails: '',
+    };
+
+  const imageUrl = cert.imagenJoyaUrl || '/images/ring.png';
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Certificado de Autenticidad - ${escapeHtml(cert.certificateNumber)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; padding: 32px; background: #f3f4f6; font-family: 'Montserrat', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+    .toolbar { display: flex; gap: 12px; }
+    .print-btn { background: #1e3c72; color: #fff; border: none; padding: 10px 22px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-weight: 600; cursor: pointer; }
+    .card { width: 856px; height: 540px; background: #ffffff; position: relative; box-sizing: border-box; padding: 40px; border: 8px solid #f8f9fa; box-shadow: 0 12px 32px rgba(0,0,0,0.12), inset 0 0 0 1px #e9ecef; overflow: hidden; }
+    .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Great Vibes', cursive; font-size: 140px; color: rgba(33, 60, 150, 0.04); white-space: nowrap; pointer-events: none; z-index: 0; }
+    .table-container { position: absolute; top: 50px; left: 40px; width: 400px; z-index: 10; }
+    table { border-collapse: separate; border-spacing: 4px; width: 100%; }
+    th, td { height: 40px; text-align: center; vertical-align: middle; }
+    .blue-box { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: #ffffff; font-weight: 600; font-size: 12px; letter-spacing: 1px; border-radius: 4px; text-transform: uppercase; }
+    .white-box { background-color: #fafafa; border: 1px solid #d1d5db; color: #1f2937; font-weight: 500; font-size: 13px; border-radius: 4px; padding: 0 6px; }
+    .col-label { width: 25%; } .col-val1 { width: 25%; } .col-piedra { width: 15%; padding: 0; } .col-val2 { width: 35%; }
+    .vertical-text { writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; font-size: 11px; letter-spacing: 2px; padding: 10px 0; }
+    .signature-container { position: absolute; bottom: 40px; left: 50px; z-index: 10; }
+    .signature { font-family: 'Great Vibes', cursive; font-size: 55px; color: #1e3c72; transform: rotate(-7deg); }
+    .jewelry-container { position: absolute; top: 50px; right: 40px; width: 320px; height: 250px; display: flex; justify-content: center; align-items: center; z-index: 10; }
+    .jewelry-img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1)); }
+    .info-box { position: absolute; bottom: 40px; right: 40px; width: 320px; background: linear-gradient(to right, #e5e7eb, #f3f4f6); border-radius: 12px; padding: 22px; box-sizing: border-box; border-left: 4px solid #1e3c72; z-index: 10; }
+    .info-row { font-size: 13px; color: #374151; margin-bottom: 10px; display: flex; align-items: center; }
+    .info-row:last-child { margin-bottom: 0; }
+    .info-row strong { color: #111827; font-weight: 600; width: 100px; display: inline-block; }
+    .cert-number { position: absolute; top: 20px; right: 20px; font-size: 10px; color: #9ca3af; letter-spacing: 1px; }
+    @media print { body { background: #fff; padding: 0; } .toolbar { display: none; } .card { box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="print-btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+  </div>
+  <div class="card">
+    <div class="watermark">Jacqueline Tapia</div>
+    <div class="cert-number">ID: ${escapeHtml(cert.certificateNumber)}</div>
+    <div class="table-container">
+      <table>
+        <tr>
+          <th class="blue-box col-label">CARAT:</th>
+          <td class="white-box col-val1">${escapeHtml(cert.carat)}</td>
+          <th class="blue-box col-piedra" rowspan="4"><div class="vertical-text">PIEDRA NATURAL</div></th>
+          <td class="white-box col-val2">${escapeHtml(cert.piedraNatural)}</td>
+        </tr>
+        <tr>
+          <th class="blue-box col-label">PUREZA:</th>
+          <td class="white-box col-val1">${escapeHtml(cert.pureza)}</td>
+          <td class="white-box col-val2">${escapeHtml(cert.gemDetails)}</td>
+        </tr>
+        <tr>
+          <th class="blue-box col-label">COLOR:</th>
+          <td class="white-box col-val1">${escapeHtml(cert.color)}</td>
+          <td class="white-box col-val2"></td>
+        </tr>
+        <tr>
+          <th class="blue-box col-label">CORTE:</th>
+          <td class="white-box col-val1">${escapeHtml(cert.corte)}</td>
+          <td class="white-box col-val2"></td>
+        </tr>
+      </table>
+    </div>
+    <div class="signature-container"><div class="signature">jacqueline tapia</div></div>
+    <div class="jewelry-container"><img src="${escapeHtml(imageUrl)}" class="jewelry-img" alt="Joya" /></div>
+    <div class="info-box">
+      <div class="info-row"><strong>MODELO:</strong> <span>${escapeHtml(cert.modelo)}</span></div>
+      <div class="info-row"><strong>MATERIAL:</strong> <span>${escapeHtml(cert.material)}</span></div>
+      <div class="info-row"><strong>PESO:</strong> <span>${cert.weight ? escapeHtml(cert.weight) + ' grms' : ''}</span></div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+  }
+}
+
+// ==========================================
+// CATALOG
+// ==========================================
+export async function getAdminCatalog() {
+  const token = localStorage.getItem('jwt');
+  if (token && !isLocalDemoToken(token)) {
+    const res = await tryFetch('/api/admin/catalog', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res && res.ok) {
+      try {
+        return await res.json();
+      } catch (e) {
+        // fall back
+      }
+    }
+  }
+  return readStore(STORAGE_KEYS.CATALOG, DEFAULT_CATALOG);
+}
+
+export async function saveAdminProduct(productData, editingId = null) {
+  const token = localStorage.getItem('jwt');
+  if (token && !isLocalDemoToken(token)) {
+    const path = editingId ? `/api/admin/catalog/${editingId}` : '/api/admin/catalog';
+    const method = editingId ? 'PUT' : 'POST';
+    const res = await tryFetch(path, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(productData),
+    });
+    if (res && res.ok) {
+      return { ok: true };
+    }
+  }
+
+  const products = readStore(STORAGE_KEYS.CATALOG, DEFAULT_CATALOG);
+  if (editingId) {
+    const idx = products.findIndex((p) => p.id === editingId);
+    if (idx >= 0) {
+      products[idx] = { ...products[idx], ...productData };
+    }
+  } else {
+    products.unshift({
+      id: `cat-${Date.now()}`,
+      ...productData,
+    });
+  }
+  writeStore(STORAGE_KEYS.CATALOG, products);
+  return { ok: true };
+}
+
+export async function deleteAdminProduct(id) {
+  const token = localStorage.getItem('jwt');
+  if (token && !isLocalDemoToken(token)) {
+    const res = await tryFetch(`/api/admin/catalog/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res && res.ok) {
+      return { ok: true };
+    }
+  }
+
+  const products = readStore(STORAGE_KEYS.CATALOG, DEFAULT_CATALOG);
+  writeStore(
+    STORAGE_KEYS.CATALOG,
+    products.filter((p) => p.id !== id)
+  );
+  return { ok: true };
+}
+
+export async function getPublicProducts() {
+  if (!API_BASE) return [];
+  const res = await tryFetch('/api/public/products');
+  if (res && res.ok) {
+    try {
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  return [];
+}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import { loginUser, registerUser } from '../services/api';
 import './LoginPage.css';
 
 export default function LoginPage() {
@@ -15,19 +16,13 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     
-    const endpoint = isLogin ? 'http://localhost:4000/api/auth/login' : 'http://localhost:4000/api/auth/register';
-    
     try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      
-      const data = await res.json();
-      if (res.ok) {
+      const data = isLogin
+        ? await loginUser({ email, password })
+        : await registerUser({ email, password });
+
+      if (data.ok && data.token) {
         localStorage.setItem('jwt', data.token);
-        // decode token to see role
         const payload = JSON.parse(atob(data.token.split('.')[1]));
         if (payload.role === 'ADMIN') {
           navigate('/admin');

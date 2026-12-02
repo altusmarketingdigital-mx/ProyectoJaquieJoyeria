@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getAdminCatalog, saveAdminProduct, deleteAdminProduct } from '../../services/api';
 
 const CatalogModule = () => {
   const [products, setProducts] = useState([]);
@@ -16,14 +17,8 @@ const CatalogModule = () => {
 
   const fetchProducts = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/admin/catalog', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setProducts(data);
-      }
+      const data = await getAdminCatalog();
+      setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -71,25 +66,11 @@ const CatalogModule = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const token = localStorage.getItem('token');
-    
-    // Ensure priceBase is a number for Prisma Decimal
     const payload = { ...formData, priceBase: parseFloat(formData.priceBase) };
 
-    const url = editingProduct ? `/api/admin/catalog/${editingProduct.id}` : '/api/admin/catalog';
-    const method = editingProduct ? 'PUT' : 'POST';
-
     try {
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (res.ok) {
+      const result = await saveAdminProduct(payload, editingProduct ? editingProduct.id : null);
+      if (result.ok) {
         handleCloseModal();
         fetchProducts();
       } else {
@@ -103,14 +84,10 @@ const CatalogModule = () => {
 
   const handleDelete = async (id) => {
     if (!window.confirm('¿Seguro que deseas eliminar este producto?')) return;
-    const token = localStorage.getItem('token');
     
     try {
-      const res = await fetch(`/api/admin/catalog/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
+      const result = await deleteAdminProduct(id);
+      if (result.ok) {
         fetchProducts();
       }
     } catch (err) {

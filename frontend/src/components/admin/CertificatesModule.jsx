@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Search, FileText, Download, Eye } from 'lucide-react';
+import { getCertificates, openCertificateDocument } from '../../services/api';
 
 export default function CertificatesModule({ openCertModal }) {
   const [certificates, setCertificates] = useState([]);
@@ -10,18 +11,10 @@ export default function CertificatesModule({ openCertModal }) {
   useEffect(() => {
     const fetchCertificates = async () => {
       try {
-        const token = localStorage.getItem('jwt');
-        const res = await fetch('http://localhost:4000/api/admin/certificates', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setCertificates(data);
-        } else {
-          setError('Error al cargar los certificados');
-        }
+        const data = await getCertificates();
+        setCertificates(Array.isArray(data) ? data : []);
       } catch (err) {
-        setError('Error de red');
+        setError('Error al cargar los certificados');
       } finally {
         setLoading(false);
       }
@@ -39,7 +32,7 @@ export default function CertificatesModule({ openCertModal }) {
   }, [certificates, searchTerm]);
 
   const viewPdf = (orderId) => {
-    window.open(`http://localhost:4000/api/orders/${orderId}/certificate/pdf`, '_blank');
+    openCertificateDocument(orderId);
   };
 
   if (loading) return <div className="admin-content-area" style={{display:'flex', justifyContent:'center', alignItems:'center'}}>Cargando certificados...</div>;

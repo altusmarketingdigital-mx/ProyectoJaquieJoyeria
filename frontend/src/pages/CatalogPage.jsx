@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { MessageCircle, Sparkles, ArrowUpRight } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { getPublicProducts } from '../services/api';
 import './CatalogPage.css';
 
 // Official pieces matching Jacqueline Tapia Joyería reference catalogue
@@ -163,22 +164,19 @@ export default function CatalogPage() {
   useEffect(() => {
     const fetchApiProducts = async () => {
       try {
-        const res = await fetch('http://localhost:4000/api/public/products');
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            const formatted = data.map(item => ({
-              id: item.id,
-              name: item.name,
-              category: item.category,
-              material: item.material,
-              gemstone: item.gemstone,
-              price: item.priceBase ? `$${parseFloat(item.priceBase).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN` : null,
-              image: item.imageUrl || '/images/ring.png'
-            }));
-            // Combine with default catalog ensuring no ID collisions
-            setProducts([...defaultCatalog, ...formatted]);
-          }
+        const data = await getPublicProducts();
+        if (Array.isArray(data) && data.length > 0) {
+          const formatted = data.map(item => ({
+            id: item.id,
+            name: item.name,
+            category: item.category,
+            material: item.material,
+            gemstone: item.gemstone,
+            price: item.priceBase ? `$${parseFloat(item.priceBase).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN` : null,
+            image: item.imageUrl || '/images/ring.png'
+          }));
+          // Combine with default catalog ensuring no ID collisions
+          setProducts([...defaultCatalog, ...formatted]);
         }
       } catch (err) {
         // Fallback silently to client catalog

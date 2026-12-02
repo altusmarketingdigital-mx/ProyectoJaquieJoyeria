@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Mail, Calendar, Hash } from 'lucide-react';
+import { getClients } from '../../services/api';
 
 export default function ClientsModule() {
   const [clients, setClients] = useState([]);
@@ -10,18 +11,10 @@ export default function ClientsModule() {
   useEffect(() => {
     const fetchClients = async () => {
       try {
-        const token = localStorage.getItem('jwt');
-        const res = await fetch('http://localhost:4000/api/admin/clients', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setClients(data);
-        } else {
-          setError('Error al cargar clientes');
-        }
+        const data = await getClients();
+        setClients(Array.isArray(data) ? data : []);
       } catch (err) {
-        setError('Error de red');
+        setError('Error al cargar clientes');
       } finally {
         setLoading(false);
       }

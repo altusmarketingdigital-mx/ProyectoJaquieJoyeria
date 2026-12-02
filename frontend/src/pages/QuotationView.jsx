@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import { getOrderById } from '../services/api';
 import './QuotationView.css';
 
 export default function QuotationView() {
@@ -13,20 +14,10 @@ export default function QuotationView() {
   useEffect(() => {
     const fetchOrder = async () => {
       try {
-        const res = await fetch(`http://localhost:4000/api/orders/${orderId}`, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('jwt')}`
-          }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setOrder(data);
-        } else {
-          setError("Error fetching order");
-        }
+        const data = await getOrderById(orderId);
+        setOrder(data);
       } catch (err) {
-        setError("Network error");
+        setError("Error al cargar la cotización");
       } finally {
         setLoading(false);
       }

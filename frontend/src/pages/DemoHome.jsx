@@ -15,6 +15,7 @@ import {
   Star
 } from 'lucide-react';
 import { getHomeConfig } from '../services/homeConfig';
+import { getPublicProducts } from '../services/api';
 import './DemoHome.css';
 
 // Fixed list of 9 official Jacqueline Tapia categories with representative imagery
@@ -117,18 +118,15 @@ export default function DemoHome() {
 
     const loadRealData = async () => {
       try {
-        const res = await fetch('http://localhost:4000/api/public/products');
-        if (res.ok) {
-          const apiProducts = await res.json();
-          if (Array.isArray(apiProducts) && apiProducts.length > 0) {
-            // Count products by category
-            const counts = {};
-            apiProducts.forEach(p => {
-              const cat = (p.category || '').toLowerCase();
-              counts[cat] = (counts[cat] || 0) + 1;
-            });
-            setCategoryCounts(counts);
-          }
+        const apiProducts = await getPublicProducts();
+        if (Array.isArray(apiProducts) && apiProducts.length > 0) {
+          // Count products by category
+          const counts = {};
+          apiProducts.forEach(p => {
+            const cat = (p.category || '').toLowerCase();
+            counts[cat] = (counts[cat] || 0) + 1;
+          });
+          setCategoryCounts(counts);
         }
       } catch (e) {
         // Fallback silently: client-side base catalog counts

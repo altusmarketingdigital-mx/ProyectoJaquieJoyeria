@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import { createCustomOrder } from '../services/api';
 import './OrderFlow.css';
 
 export default function OrderFlow() {
@@ -30,17 +31,10 @@ export default function OrderFlow() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('http://localhost:4000/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('jwt')}`,
-        },
-        body: JSON.stringify({
-          userId: 'guest',
-          productId: formData.producto,
-          customization: formData,
-        }),
+      const res = await createCustomOrder({
+        userId: 'guest',
+        productId: formData.producto,
+        customization: formData,
       });
 
       if (res.ok) {

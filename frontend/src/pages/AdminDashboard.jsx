@@ -22,6 +22,7 @@ import SettingsModule from '../components/admin/SettingsModule';
 import CertificatesModule from '../components/admin/CertificatesModule';
 import CatalogModule from '../components/admin/CatalogModule';
 import HomeCMSModule from '../components/admin/HomeCMSModule';
+import { getOrders, createCertificate, openCertificateDocument } from '../services/api';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -57,21 +58,10 @@ export default function AdminDashboard() {
           return;
         }
         
-        const res = await fetch('http://localhost:4000/api/orders', {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-        
-        if (res.ok) {
-          const data = await res.json();
-          setOrders(data);
-        } else {
-          setError("Error fetching orders");
-        }
+        const data = await getOrders();
+        setOrders(Array.isArray(data) ? data : []);
       } catch (err) {
-        setError("Network error");
+        setError("Error al cargar los pedidos");
       } finally {
         setLoading(false);
       }
@@ -115,19 +105,11 @@ export default function AdminDashboard() {
     }
     
     try {
-      const token = localStorage.getItem('jwt');
-      const res = await fetch(`http://localhost:4000/api/orders/${targetOrderId}/certificate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(certData)
-      });
-      if (res.ok) {
+      const result = await createCertificate(targetOrderId, certData);
+      if (result.ok) {
         alert('Certificado generado exitosamente');
         setShowCertModal(false);
-        window.open(`http://localhost:4000/api/orders/${targetOrderId}/certificate/pdf`, '_blank');
+        openCertificateDocument(targetOrderId, result.certificate || null);
       } else {
         alert('Error al generar el certificado. Verifique que el Folio sea correcto.');
       }
