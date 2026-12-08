@@ -304,59 +304,32 @@ export default function CatalogPage() {
           </div>
         </div>
 
-        {/* Fluid Grid with Dynamic Upward Reveal */}
-        <div ref={gridRef} className={`catalog-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
+        {/* Fluid Grid with Dynamic Upward Reveal (Ginebra Editorial Format) */}
+        <div ref={gridRef} className={`catalog-grid catalog-ginebra-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
           {filteredProducts.map((product, index) => {
             const whatsappMsg = `Hola Jacqueline Tapia Joyería, deseo solicitar una cotización personalizada de la pieza: "${product.name}" (${product.category || ''}${product.material ? ' en ' + product.material : ''}${product.gemstone ? ' con ' + product.gemstone : ''}).`;
             const whatsappUrl = `https://wa.me/523338427017?text=${encodeURIComponent(whatsappMsg)}`;
 
             return (
-              <div 
-                key={`${filter}-${product.id}`} 
-                className="catalog-card"
+              <a
+                key={`${filter}-${product.id}`}
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="catalog-card catalog-card-ginebra"
                 style={{ transitionDelay: `${(index % 3) * 90}ms` }}
+                title={`${product.name}${product.material ? ' · ' + product.material : ''}`}
               >
                 <div className="catalog-image-wrapper">
                   <img src={product.image} alt={product.name} loading="lazy" />
-                  <div className="catalog-badge-overlay">
-                    <span className="craft-badge">Hecho a Mano</span>
-                  </div>
-                  <div className="catalog-quick-action">
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="quick-quote-btn"
-                      title="Cotizar en WhatsApp"
-                    >
-                      <span>Cotizar</span>
-                      <ArrowUpRight size={14} />
-                    </a>
-                  </div>
                 </div>
-                <div className="catalog-info">
-                  <span className="product-category">
-                    {/^anillos de compromiso$/i.test(product.category || '') ? 'Anillo de Compromiso' : product.category}
-                  </span>
-                  <h3 className="product-name">{(product.name || '').split('|').pop().trim()}</h3>
-                  {(product.material || product.gemstone) && (
-                    <p className="product-materials">
-                      {product.material} {product.gemstone && `• ${product.gemstone}`}
-                    </p>
-                  )}
-                  <div className="product-cta-wrapper">
-                    <a 
-                      href={whatsappUrl} 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      className="btn-catalog-quote"
-                    >
-                      <MessageCircle size={15} style={{ marginRight: '6px' }} />
-                      Cotización personalizada
-                    </a>
-                  </div>
+                <div className="catalog-overlay-caption">
+                  <h3 className="catalog-overlay-title">
+                    {(product.name || '').split('|').pop().trim()}
+                  </h3>
+                  <span className="catalog-overlay-link">Explorar</span>
                 </div>
-              </div>
+              </a>
             );
           })}
 

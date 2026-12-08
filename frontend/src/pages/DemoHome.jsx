@@ -323,12 +323,11 @@ export default function DemoHome() {
                   >
                     <div className="category-card-media">
                       <img src={cat.image} alt={cat.name} loading="lazy" />
-                      <div className="category-card-gradient" />
                     </div>
                     <div className="category-card-overlay-caption">
                       <h3 className="category-card-heading">{cat.name}</h3>
                       <span className="category-card-underline-link">
-                        Explorar {cat.name.toLowerCase()}
+                        Explorar
                       </span>
                     </div>
                   </Link>
