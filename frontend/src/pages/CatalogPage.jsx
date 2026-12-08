@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { MessageCircle, Sparkles, ArrowUpRight } from 'lucide-react';
+import { Sparkles, ArrowLeft } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { getPublicProducts } from '../services/api';
@@ -140,26 +140,6 @@ export default function CatalogPage() {
   const filterRef = useRef(filter);
   filterRef.current = filter;
 
-  // Exact categories requested with dynamic counters and iconography
-  const filterTabs = [
-    { label: 'Todas', query: 'Todas' },
-    { label: 'Anillos de compromiso', query: 'Anillos de compromiso' },
-    { label: 'Argollas', query: 'Argollas' },
-    { label: 'Churumbelas', query: 'Churumbelas' },
-    { label: 'Collares', query: 'Collares' }
-  ];
-
-  const getCategoryCount = (query) => {
-    if (query === 'Todas') return products.length;
-    return products.filter(p => {
-      const pCat = (p.category || '').toLowerCase().trim();
-      const fCat = query.toLowerCase().trim();
-      if (fCat === 'collares') return pCat === 'collares' || pCat === 'dijes' || pCat === 'dije';
-      if (fCat === 'argollas') return pCat === 'argollas' || pCat === 'nupciales';
-      return pCat === fCat;
-    }).length;
-  };
-
   // Try to load any admin added products from DB if available
   useEffect(() => {
     const fetchApiProducts = async () => {
@@ -175,7 +155,6 @@ export default function CatalogPage() {
             price: item.priceBase ? `$${parseFloat(item.priceBase).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN` : null,
             image: item.imageUrl || '/images/ring.png'
           }));
-          // Combine with default catalog ensuring no ID collisions
           setProducts([...defaultCatalog, ...formatted]);
         }
       } catch (err) {
@@ -218,13 +197,8 @@ export default function CatalogPage() {
     const pCat = (p.category || '').toLowerCase().trim();
     const fCat = filter.toLowerCase().trim();
 
-    // Map 'Collares' to match both 'collares' and 'dijes' from original collection
     if (fCat === 'collares') {
       return pCat === 'collares' || pCat === 'dijes' || pCat === 'dije';
-    }
-    // Map 'Argollas' to include 'argollas' and 'nupciales'
-    if (fCat === 'argollas') {
-      return pCat === 'argollas' || pCat === 'nupciales';
     }
     return pCat === fCat;
   });
@@ -264,85 +238,96 @@ export default function CatalogPage() {
         <div className="catalog-header">
           <span className="catalog-eyebrow">COLECCIONES EXCLUSIVAS</span>
           <h1 className="section-title">
-            Catálogo
+            {filter === 'Todas' ? 'Catálogo' : filter}
           </h1>
           <p className="catalog-statement">
             Cada joya nace de una historia única, concebida en nuestro taller con metales nobles y gemas seleccionadas.
           </p>
         </div>
 
-        {/* Minimalist Editorial Category Filter Tabs with dynamic motion & counters */}
-        <nav className="catalog-editorial-nav-wrapper" aria-label="Filtros de categoría">
-          <div className="catalog-editorial-tabs">
-            {filterTabs.map((tab) => {
-              const isActive = filter === tab.query;
-              const count = getCategoryCount(tab.query);
-              return (
-                <button
-                  key={tab.query}
-                  type="button"
-                  onClick={() => handleFilterChange(tab.query)}
-                  className={`catalog-editorial-tab ${isActive ? 'active' : ''}`}
-                >
-                  <span className="tab-label">{tab.label}</span>
-                  <span className="tab-counter">{count}</span>
-                  <span className="tab-indicator" />
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
-        {/* Toolbar with results count and live badge */}
-        <div className="catalog-toolbar">
-          <div className="catalog-toolbar-pill">
-            <Sparkles size={14} className="pill-sparkle" />
-            <span className="catalog-results-text">
-              {filteredProducts.length} {filteredProducts.length === 1 ? 'creación exclusiva' : 'creaciones exclusivas'}
-              {filter !== 'Todas' && <strong className="active-filter-tag"> · {filter}</strong>}
-            </span>
-          </div>
-        </div>
-
-        {/* Fluid Grid with Dynamic Upward Reveal (Ginebra Editorial Format) */}
-        <div ref={gridRef} className={`catalog-grid catalog-ginebra-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
-          {filteredProducts.map((product, index) => {
-            const whatsappMsg = `Hola Jacqueline Tapia Joyería, deseo solicitar una cotización personalizada de la pieza: "${product.name}" (${product.category || ''}${product.material ? ' en ' + product.material : ''}${product.gemstone ? ' con ' + product.gemstone : ''}).`;
-            const whatsappUrl = `https://wa.me/523338427017?text=${encodeURIComponent(whatsappMsg)}`;
-
-            return (
-              <a
-                key={`${filter}-${product.id}`}
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+        {/* View 1: General Catalog (/catalog) shows the 9 category cards matching demo-joyeria-jacquie.vercel.app/catalogo */}
+        {filter === 'Todas' ? (
+          <div ref={gridRef} className={`catalog-grid catalog-ginebra-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
+            {defaultCategoryDefs.map((cat, index) => (
+              <Link
+                key={cat.query}
+                to={`/catalog?categoria=${encodeURIComponent(cat.query)}`}
                 className="catalog-card catalog-card-ginebra"
                 style={{ transitionDelay: `${(index % 3) * 90}ms` }}
-                title={`${product.name}${product.material ? ' · ' + product.material : ''}`}
               >
                 <div className="catalog-image-wrapper">
-                  <img src={product.image} alt={product.name} loading="lazy" />
+                  <img src={cat.image} alt={cat.name} loading="lazy" />
                 </div>
                 <div className="catalog-overlay-caption">
-                  <h3 className="catalog-overlay-title">
-                    {(product.name || '').split('|').pop().trim()}
-                  </h3>
+                  <h3 className="catalog-overlay-title">{cat.name}</h3>
                   <span className="catalog-overlay-link">Explorar</span>
                 </div>
-              </a>
-            );
-          })}
-
-          {filteredProducts.length === 0 && (
-            <div className="catalog-empty-state">
-              <h3>No se encontraron piezas en "{filter}"</h3>
-              <p>Podemos diseñar y fabricar tu pieza exclusiva totalmente a medida.</p>
-              <Link to="/order" className="btn-premium filled" style={{ marginTop: '1.5rem' }}>
-                Solicitar Diseño Personalizado
               </Link>
+            ))}
+          </div>
+        ) : (
+          <>
+            {/* Toolbar with back link to categories and filtered pieces count */}
+            <div className="catalog-toolbar">
+              <button
+                type="button"
+                className="catalog-back-btn"
+                onClick={() => handleFilterChange('Todas')}
+              >
+                <ArrowLeft size={15} />
+                <span>Todas las categorías</span>
+              </button>
+
+              <div className="catalog-toolbar-pill">
+                <Sparkles size={14} className="pill-sparkle" />
+                <span className="catalog-results-text">
+                  {filteredProducts.length} {filteredProducts.length === 1 ? 'creación exclusiva' : 'creaciones exclusivas'}
+                  <strong className="active-filter-tag"> · {filter}</strong>
+                </span>
+              </div>
             </div>
-          )}
-        </div>
+
+            {/* Filtered Pieces Grid in same Ginebra editorial format */}
+            <div ref={gridRef} className={`catalog-grid catalog-ginebra-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
+              {filteredProducts.map((product, index) => {
+                const whatsappMsg = `Hola Jacqueline Tapia Joyería, deseo solicitar una cotización personalizada de la pieza: "${product.name}" (${product.category || ''}${product.material ? ' en ' + product.material : ''}${product.gemstone ? ' con ' + product.gemstone : ''}).`;
+                const whatsappUrl = `https://wa.me/523338427017?text=${encodeURIComponent(whatsappMsg)}`;
+
+                return (
+                  <a
+                    key={`${filter}-${product.id}`}
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="catalog-card catalog-card-ginebra"
+                    style={{ transitionDelay: `${(index % 3) * 90}ms` }}
+                    title={`${product.name}${product.material ? ' · ' + product.material : ''}`}
+                  >
+                    <div className="catalog-image-wrapper">
+                      <img src={product.image} alt={product.name} loading="lazy" />
+                    </div>
+                    <div className="catalog-overlay-caption">
+                      <h3 className="catalog-overlay-title">
+                        {(product.name || '').split('|').pop().trim()}
+                      </h3>
+                      <span className="catalog-overlay-link">Explorar</span>
+                    </div>
+                  </a>
+                );
+              })}
+
+              {filteredProducts.length === 0 && (
+                <div className="catalog-empty-state">
+                  <h3>No se encontraron piezas en "{filter}"</h3>
+                  <p>Podemos diseñar y fabricar tu pieza exclusiva totalmente a medida.</p>
+                  <Link to="/order" className="btn-premium filled" style={{ marginTop: '1.5rem' }}>
+                    Solicitar Diseño Personalizado
+                  </Link>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </main>
       <Footer />
     </div>

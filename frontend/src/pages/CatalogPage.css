@@ -659,3 +659,27 @@
   color: var(--color-accent-gold, #CB9274);
   border-bottom-color: var(--color-accent-gold, #CB9274);
 }
+
+.catalog-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid rgba(227, 219, 212, 0.9);
+  color: var(--color-text-navy, #051F34);
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.catalog-back-btn:hover {
+  border-color: var(--color-accent-gold, #CB9274);
+  color: var(--color-accent-gold, #CB9274);
+  transform: translateX(-2px);
+}
