@@ -377,8 +377,7 @@
   min-height: 520px;
   display: flex;
   align-items: center;
-  background-color: #dfd3c8;
-  color: var(--color-text-primary);
+  color: #ffffff;
   overflow: hidden;
 }
 
@@ -399,11 +398,9 @@
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   background: linear-gradient(
-    90deg,
-    rgba(245, 241, 237, 0.94) 0%,
-    rgba(245, 241, 237, 0.82) 44%,
-    rgba(245, 241, 237, 0.14) 68%,
-    rgba(245, 241, 237, 0) 100%
+    135deg,
+    rgba(5, 31, 52, 0.9) 0%,
+    rgba(5, 31, 52, 0.7) 100%
   );
 }
 
@@ -421,7 +418,7 @@
   font-family: var(--font-heading);
   font-size: 3.5rem;
   line-height: 1.15;
-  color: var(--color-text-navy);
+  color: #ffffff;
   margin-bottom: 0.6rem;
 }
 
@@ -436,7 +433,7 @@
 .fine-jewelry-desc {
   font-size: 1.05rem;
   line-height: 1.7;
-  color: var(--color-text-secondary);
+  color: rgba(255, 255, 255, 0.9);
   margin-bottom: 2.2rem;
 }
 
@@ -444,15 +441,6 @@
   display: flex;
   gap: 1.2rem;
   flex-wrap: wrap;
-}
-
-@media (max-width: 768px) {
-  .fine-jewelry-overlay {
-    background: rgba(245, 241, 237, 0.88);
-  }
-  .fine-jewelry-subtitle {
-    color: #a66341;
-  }
 }
 
 /* =========================================================================
