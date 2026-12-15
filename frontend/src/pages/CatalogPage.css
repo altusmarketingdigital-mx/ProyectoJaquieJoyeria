@@ -8,7 +8,7 @@
 
 .catalog-page .catalog-content {
   padding-top: 7.5rem;
-  padding-bottom: 6.5rem;
+  padding-bottom: 8rem;
   flex: 1;
 }
 
@@ -581,8 +581,10 @@
 /* =========================================================================
    FORMATO EDITORIAL GINEBRA EN PÁGINA DE CATÁLOGO (/catalog)
    ========================================================================= */
-.catalog-grid.catalog-ginebra-grid {
+.catalog-page .catalog-grid.catalog-ginebra-grid {
   gap: 20px;
+  margin-top: 0;
+  margin-bottom: 2rem;
 }
 
 .catalog-card.catalog-card-ginebra {
