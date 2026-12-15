@@ -45,8 +45,8 @@ export default function AboutPage() {
             <div className="about-story-media">
               <div className="about-image-wrapper">
                 <img 
-                  src="/images/especiales_coleccion/abeja.png" 
-                  alt="Anillo Colección Abeja Jacqueline Tapia" 
+                  src="/images/acerca-de-coleccion-abeja.jpg" 
+                  alt="Colección Abeja Jacqueline Tapia Joyería" 
                   className="about-primary-image"
                 />
                 <div className="about-badge-card">
