@@ -52,7 +52,7 @@ export const initialHomeConfig = {
     description: 'Participa en cada etapa de la creación: desde el boceto inicial y la elección de gemas hasta el modelo 3D.',
     buttonText: 'Contáctanos',
     buttonLink: '/#contacto',
-    image: '/images/necklace.png'
+    image: '/images/diseno-medida-anillo.jpg'
   },
   designPhilosophy: {
     enabled: true,

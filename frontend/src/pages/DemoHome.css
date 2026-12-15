@@ -377,7 +377,8 @@
   min-height: 520px;
   display: flex;
   align-items: center;
-  color: #ffffff;
+  background-color: #e4dad1;
+  color: var(--color-text-primary);
   overflow: hidden;
 }
 
@@ -397,11 +398,7 @@
 .fine-jewelry-overlay {
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(5, 31, 52, 0.9) 0%,
-    rgba(5, 31, 52, 0.7) 100%
-  );
+  background: transparent;
 }
 
 .fine-jewelry-container {
@@ -411,14 +408,18 @@
 }
 
 .fine-jewelry-content {
-  max-width: 650px;
+  max-width: 620px;
+}
+
+.jt-fine-jewelry-hero .section-eyebrow-light {
+  color: #a86442;
 }
 
 .fine-jewelry-title {
   font-family: var(--font-heading);
   font-size: 3.5rem;
   line-height: 1.15;
-  color: #ffffff;
+  color: var(--color-text-navy);
   margin-bottom: 0.6rem;
 }
 
@@ -426,14 +427,14 @@
   font-family: var(--font-heading);
   font-style: italic;
   font-size: 1.6rem;
-  color: var(--color-accent-gold);
+  color: #a86442;
   margin-bottom: 1.2rem;
 }
 
 .fine-jewelry-desc {
   font-size: 1.05rem;
   line-height: 1.7;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--color-text-primary);
   margin-bottom: 2.2rem;
 }
 
@@ -441,6 +442,12 @@
   display: flex;
   gap: 1.2rem;
   flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .fine-jewelry-overlay {
+    background: rgba(245, 241, 237, 0.88);
+  }
 }
 
 /* =========================================================================

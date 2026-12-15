@@ -63,7 +63,7 @@ export default function OrderFlow() {
       <div className="split-layout">
         <div 
           className="split-image" 
-          style={{ backgroundImage: `url('/images/editorial_order.png')` }}
+          style={{ backgroundImage: `url('/images/diseno-medida-anillo.jpg')` }}
         ></div>
         
         <div className="split-content">

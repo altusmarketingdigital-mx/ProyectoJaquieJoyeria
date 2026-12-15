@@ -44,7 +44,7 @@ export default function LoginPage() {
       <div className="split-layout">
         <div 
           className="split-image" 
-          style={{ backgroundImage: `url('/images/editorial_login.png')` }}
+          style={{ backgroundImage: `url('/images/acceso-privado-esmeralda.jpg')` }}
         ></div>
         
         <div className="split-content">
