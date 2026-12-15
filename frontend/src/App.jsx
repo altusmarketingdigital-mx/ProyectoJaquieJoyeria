@@ -7,6 +7,7 @@ import AboutPage from './pages/AboutPage';
 import HistoriasPage from './pages/HistoriasPage';
 import ContactPage from './pages/ContactPage';
 import AdminDashboard from './pages/AdminDashboard';
+import ClientDashboard from './pages/ClientDashboard';
 import OrderFlow from './pages/OrderFlow';
 import QuotationView from './pages/QuotationView';
 import DemoHome from './pages/DemoHome';
@@ -50,6 +51,14 @@ export default function App() {
             <PrivateAdminRoute>
               <AdminDashboard />
             </PrivateAdminRoute>
+          }
+        />
+        <Route
+          path="/cliente"
+          element={
+            <PrivateRoute>
+              <ClientDashboard />
+            </PrivateRoute>
           }
         />
         <Route path="/order" element={<OrderFlow />} />

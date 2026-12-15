@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import { createCustomOrder } from '../services/api';
+import { createCustomOrder, getCurrentUser } from '../services/api';
 import './OrderFlow.css';
 
 export default function OrderFlow() {
   const [step, setStep] = useState(1);
+  const [createdOrderId, setCreatedOrderId] = useState(null);
+  const currentUser = getCurrentUser();
   const [formData, setFormData] = useState({
     nombre: '',
-    email: '',
+    email: currentUser?.email || '',
     telefono: '',
     producto: 'Anillo de Compromiso',
     material: 'Oro Amarillo 18k',
@@ -32,16 +34,19 @@ export default function OrderFlow() {
     e.preventDefault();
     try {
       const res = await createCustomOrder({
-        userId: 'guest',
+        userId: currentUser?.userId || 'guest',
         productId: formData.producto,
         customization: formData,
       });
 
       if (res.ok) {
+        if (res.order?.id) setCreatedOrderId(res.order.id);
         setStep(4);
-        setTimeout(() => {
-          navigate('/');
-        }, 4000);
+        if (!currentUser) {
+          setTimeout(() => {
+            navigate('/');
+          }, 4000);
+        }
       } else {
         alert('Error al enviar el pedido. Por favor, intenta nuevamente.');
       }
@@ -153,6 +158,26 @@ export default function OrderFlow() {
                 <div className="success-message fade-in">
                   <h3 className="editorial-title" style={{textAlign: 'center', marginBottom: '20px'}}>Solicitud Enviada</h3>
                   <p style={{textAlign: 'center'}}>Sus deseos han sido recibidos. Nuestro equipo de diseño se pondrá en contacto a la brevedad.</p>
+                  {currentUser && (
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '24px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn-premium filled"
+                        onClick={() => navigate(currentUser.role === 'ADMIN' ? '/admin' : '/cliente')}
+                      >
+                        Ir a Mi Panel
+                      </button>
+                      {createdOrderId && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => navigate(`/quotation/${createdOrderId}`)}
+                        >
+                          Ver Cotización
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 

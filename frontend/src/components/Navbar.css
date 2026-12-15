@@ -163,16 +163,24 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.jt-user-dropdown a {
+.jt-user-dropdown a,
+.jt-user-dropdown .dropdown-logout-btn {
   padding: 0.8rem 1.2rem;
   color: var(--color-text-primary);
   text-decoration: none;
   font-size: 0.8rem;
   letter-spacing: 1px;
   transition: all 0.2s ease;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
 }
 
-.jt-user-dropdown a:hover {
+.jt-user-dropdown a:hover,
+.jt-user-dropdown .dropdown-logout-btn:hover {
   background: var(--color-bg-deep);
   color: var(--color-accent-gold);
 }

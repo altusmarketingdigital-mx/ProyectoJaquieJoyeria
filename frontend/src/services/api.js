@@ -39,9 +39,20 @@ const DEFAULT_USERS = [
     createdAt: '2026-06-15T10:10:00.000Z',
   },
   {
+    id: 'usr-client-demo',
+    email: 'cliente@demo.com',
+    password: 'password123',
+    name: 'Sofía Hernández',
+    phone: '33 3842 7017',
+    role: 'CLIENT',
+    createdAt: '2026-06-18T12:00:00.000Z',
+  },
+  {
     id: 'usr-client-1',
     email: 'client@example.com',
     password: 'password123',
+    name: 'Carlos Mendoza',
+    phone: '33 1520 6300',
     role: 'CLIENT',
     createdAt: '2026-06-20T14:30:00.000Z',
   },
@@ -49,6 +60,8 @@ const DEFAULT_USERS = [
     id: 'usr-client-2',
     email: 'ana.garcia@ejemplo.com',
     password: 'password123',
+    name: 'Ana García',
+    phone: '33 3842 7017',
     role: 'CLIENT',
     createdAt: '2026-06-22T16:15:00.000Z',
   },
@@ -97,6 +110,34 @@ const DEFAULT_ORDERS = [
     status: 'pending',
     createdAt: '2026-06-30T11:20:00.000Z',
   },
+  {
+    id: 'JT-2026-004',
+    date: '10/12/2026',
+    client: 'cliente@demo.com',
+    clientName: 'Sofía Hernández',
+    phone: '33 3842 7017',
+    item: 'Anillo de Compromiso · Diamante Oval 18K',
+    material: 'Oro Blanco 18K',
+    talla: '6.5',
+    mensaje: 'Diamante natural corte oval (0.90 ct) con halo oculto y grabado interior.',
+    total: '$38,900 MXN',
+    status: 'completed',
+    createdAt: '2026-12-10T10:00:00.000Z',
+  },
+  {
+    id: 'JT-2026-005',
+    date: '14/12/2026',
+    client: 'cliente@demo.com',
+    clientName: 'Sofía Hernández',
+    phone: '33 3842 7017',
+    item: 'Churumbela Media · Zafiro Azul y Diamantes',
+    material: 'Oro Rosa 14K',
+    talla: '6.5',
+    mensaje: 'Alternado de zafiros azules naturales y diamantes en bisel.',
+    total: '$24,500 MXN',
+    status: 'processing',
+    createdAt: '2026-12-14T16:30:00.000Z',
+  },
 ];
 
 const DEFAULT_CERTIFICATES = [
@@ -115,6 +156,22 @@ const DEFAULT_CERTIFICATES = [
     piedraNatural: 'Diamante Natural',
     imagenJoyaUrl: '/images/anillo_compromiso.png',
     gemDetails: 'Certificación GIA · Montura 6 uñas',
+  },
+  {
+    id: 'cert-2',
+    certificateNumber: 'JT-CERT-2026-002',
+    orderId: 'JT-2026-004',
+    createdAt: '2026-12-12T12:00:00.000Z',
+    modelo: 'Anillo Compromiso Oval',
+    material: 'Oro Blanco 18K',
+    weight: '3.120',
+    carat: '0.90',
+    pureza: 'VS1',
+    color: 'E (Incoloro)',
+    corte: 'Oval Brillante',
+    piedraNatural: 'Diamante Natural',
+    imagenJoyaUrl: '/images/anillos_coleccion/pablo.png',
+    gemDetails: 'Halo oculto en oro blanco 18K',
   },
 ];
 
@@ -157,7 +214,45 @@ const DEFAULT_CATALOG = [
   },
 ];
 
+function ensureDemoClientSeeded() {
+  try {
+    if (localStorage.getItem('jt_demo_client_seeded_v2')) return;
+    const rawUsers = localStorage.getItem(STORAGE_KEYS.USERS);
+    if (rawUsers) {
+      const users = JSON.parse(rawUsers);
+      if (Array.isArray(users) && !users.some((u) => (u.email || '').toLowerCase() === 'cliente@demo.com')) {
+        users.push(DEFAULT_USERS.find((u) => u.email === 'cliente@demo.com'));
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      }
+    }
+    const rawOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+    if (rawOrders) {
+      const orders = JSON.parse(rawOrders);
+      if (Array.isArray(orders)) {
+        DEFAULT_ORDERS.filter((o) => o.client === 'cliente@demo.com').forEach((demoOrd) => {
+          if (!orders.some((o) => o.id === demoOrd.id)) orders.push(demoOrd);
+        });
+        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+      }
+    }
+    const rawCerts = localStorage.getItem(STORAGE_KEYS.CERTIFICATES);
+    if (rawCerts) {
+      const certs = JSON.parse(rawCerts);
+      if (Array.isArray(certs)) {
+        DEFAULT_CERTIFICATES.filter((c) => c.orderId === 'JT-2026-004').forEach((demoCert) => {
+          if (!certs.some((c) => c.orderId === demoCert.orderId)) certs.push(demoCert);
+        });
+        localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(certs));
+      }
+    }
+    localStorage.setItem('jt_demo_client_seeded_v2', '1');
+  } catch (e) {
+    // ignore storage errors
+  }
+}
+
 function readStore(key, fallback) {
+  ensureDemoClientSeeded();
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
@@ -173,6 +268,29 @@ function readStore(key, fallback) {
     // ignore storage errors
   }
   return [...fallback];
+}
+
+export function getCurrentUser() {
+  try {
+    const token = localStorage.getItem('jwt');
+    if (!token) return null;
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    if (payload.exp && payload.exp * 1000 < Date.now()) {
+      localStorage.removeItem('jwt');
+      return null;
+    }
+    return payload;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function logoutUser() {
+  try {
+    localStorage.removeItem('jwt');
+  } catch (e) {
+    // ignore
+  }
 }
 
 function writeStore(key, data) {
@@ -503,16 +621,18 @@ export async function getClients() {
   const orders = readStore(STORAGE_KEYS.ORDERS, DEFAULT_ORDERS);
 
   const clientMap = new Map();
-  users.forEach((u) => {
-    clientMap.set(u.email.toLowerCase(), {
-      id: u.id,
-      email: u.email,
-      name: u.name || u.email.split('@')[0],
-      phone: u.phone || '',
-      createdAt: u.createdAt || new Date().toISOString(),
-      totalOrders: 0,
+  users
+    .filter((u) => (u.role || 'CLIENT').toUpperCase() !== 'ADMIN')
+    .forEach((u) => {
+      clientMap.set(u.email.toLowerCase(), {
+        id: u.id,
+        email: u.email,
+        name: u.name || u.email.split('@')[0],
+        phone: u.phone || '',
+        createdAt: u.createdAt || new Date().toISOString(),
+        totalOrders: 0,
+      });
     });
-  });
 
   orders.forEach((o, idx) => {
     const key = (o.client || '').toLowerCase();

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import { getOrderById, updateOrderStatus } from '../services/api';
+import { getOrderById, updateOrderStatus, getCurrentUser } from '../services/api';
 import './QuotationView.css';
 
 export default function QuotationView() {
@@ -10,6 +10,8 @@ export default function QuotationView() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const currentUser = getCurrentUser();
+  const backRoute = currentUser?.role === 'ADMIN' ? '/admin' : currentUser ? '/cliente' : '/';
 
   useEffect(() => {
     const fetchOrder = async () => {
@@ -26,14 +28,26 @@ export default function QuotationView() {
   }, [orderId]);
 
   const acceptQuotation = async () => {
-    if (order?.id) await updateOrderStatus(order.id, 'completed');
+    if (order?.id) {
+      await updateOrderStatus(order.id, 'completed');
+      setOrder(prev => prev ? { ...prev, status: 'completed' } : prev);
+    }
     alert('¡Cotización aceptada! Estado actualizado a Completado.');
-    navigate('/admin');
+    navigate(backRoute);
   };
 
   const requestAdjustment = async () => {
-    if (order?.id) await updateOrderStatus(order.id, 'processing');
+    if (order?.id) {
+      await updateOrderStatus(order.id, 'processing');
+      setOrder(prev => prev ? { ...prev, status: 'processing' } : prev);
+    }
     alert('Solicitud de ajuste registrada. Estado actualizado a En Producción.');
+  };
+
+  const statusLabels = {
+    pending: 'Pendiente',
+    processing: 'En Producción',
+    completed: 'Completado',
   };
 
   if (loading) return <div className="loading" style={{height:'100vh', display:'flex', alignItems:'center', justifyContent:'center'}}>Cargando...</div>;
@@ -53,6 +67,7 @@ export default function QuotationView() {
             <h3>COTIZACIÓN</h3>
             <p><strong>Folio:</strong> #{order?.id || orderId || 'JT-0924'}</p>
             <p><strong>Fecha:</strong> {order?.date || new Date().toLocaleDateString('es-MX')}</p>
+            <p><strong>Estado:</strong> {statusLabels[order?.status] || order?.status || 'Pendiente'}</p>
           </div>
         </div>
 
@@ -93,7 +108,7 @@ export default function QuotationView() {
         </div>
 
         <div className="invoice-actions">
-          <button className="btn-secondary" onClick={() => navigate('/admin')}>Volver al Panel</button>
+          <button className="btn-secondary" onClick={() => navigate(backRoute)}>Volver al Panel</button>
           <button className="btn-secondary" onClick={requestAdjustment}>Solicitar Ajuste</button>
           <button className="btn-premium filled" onClick={acceptQuotation}>Aceptar y Continuar</button>
         </div>

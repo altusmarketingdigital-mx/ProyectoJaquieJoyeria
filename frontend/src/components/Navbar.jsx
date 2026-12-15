@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { User, Menu, X, ChevronRight, Gem, Search } from 'lucide-react';
 import GlobalSearchModal from './GlobalSearchModal';
+import { getCurrentUser, logoutUser } from '../services/api';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -9,6 +10,16 @@ export default function Navbar() {
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const currentUser = getCurrentUser();
+  const isAdmin = currentUser?.role === 'ADMIN';
+
+  const handleLogout = () => {
+    logoutUser();
+    setUserDropdownOpen(false);
+    setMobileMenuOpen(false);
+    navigate('/login');
+  };
 
   const navItems = [
     { name: 'Inicio', path: '/' },
@@ -126,18 +137,41 @@ export default function Navbar() {
                 {userDropdownOpen && (
                   <div className="jt-user-dropdown fade-in-up">
                     <div className="dropdown-header">
-                      <span>Área Privada</span>
+                      <span>{currentUser ? currentUser.email : 'Área Privada'}</span>
                     </div>
-                    <Link to="/login" onClick={() => setUserDropdownOpen(false)}>
-                      Iniciar Sesión
-                    </Link>
-                    <Link to="/order" onClick={() => setUserDropdownOpen(false)}>
-                      Solicitar Pieza Única
-                    </Link>
-                    <div className="dropdown-divider"></div>
-                    <Link to="/admin" onClick={() => setUserDropdownOpen(false)}>
-                      Panel Administrativo
-                    </Link>
+                    {currentUser ? (
+                      <>
+                        {isAdmin ? (
+                          <Link to="/admin" onClick={() => setUserDropdownOpen(false)}>
+                            Panel Administrativo
+                          </Link>
+                        ) : (
+                          <Link to="/cliente" onClick={() => setUserDropdownOpen(false)}>
+                            Mi Panel Cliente
+                          </Link>
+                        )}
+                        <Link to="/order" onClick={() => setUserDropdownOpen(false)}>
+                          Solicitar Pieza Única
+                        </Link>
+                        <div className="dropdown-divider"></div>
+                        <button type="button" className="dropdown-logout-btn" onClick={handleLogout}>
+                          Cerrar Sesión
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <Link to="/login" onClick={() => setUserDropdownOpen(false)}>
+                          Iniciar Sesión
+                        </Link>
+                        <Link to="/order" onClick={() => setUserDropdownOpen(false)}>
+                          Solicitar Pieza Única
+                        </Link>
+                        <div className="dropdown-divider"></div>
+                        <Link to="/admin" onClick={() => setUserDropdownOpen(false)}>
+                          Panel Administrativo
+                        </Link>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
@@ -181,9 +215,27 @@ export default function Navbar() {
                   Crear Pieza a Medida
                 </Link>
                 <div className="jt-mobile-secondary-links">
-                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>Iniciar Sesión</Link>
-                  <span>•</span>
-                  <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>Panel Admin</Link>
+                  {currentUser ? (
+                    <>
+                      <Link to={isAdmin ? '/admin' : '/cliente'} onClick={() => setMobileMenuOpen(false)}>
+                        {isAdmin ? 'Panel Admin' : 'Mi Panel Cliente'}
+                      </Link>
+                      <span>•</span>
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: 0 }}
+                      >
+                        Cerrar Sesión
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link to="/login" onClick={() => setMobileMenuOpen(false)}>Iniciar Sesión</Link>
+                      <span>•</span>
+                      <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>Panel Admin</Link>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

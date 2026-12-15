@@ -27,7 +27,7 @@ export default function LoginPage() {
         if (payload.role === 'ADMIN') {
           navigate('/admin');
         } else {
-          navigate('/catalog');
+          navigate('/cliente');
         }
       } else {
         setError(data.error || 'Credenciales inválidas');
@@ -91,7 +91,7 @@ export default function LoginPage() {
 
             <div className="login-toggle">
               {isLogin ? '¿No tiene una cuenta?' : '¿Ya es cliente?'}
-              <button type="button" onClick={() => setIsLogin(!isLogin)} style={{
+              <button type="button" onClick={() => { setIsLogin(!isLogin); setError(''); }} style={{
                 background: 'none', border: 'none', color: 'var(--color-text-primary)', 
                 fontFamily: 'var(--font-heading)', fontSize: '1rem', fontStyle: 'italic',
                 cursor: 'pointer', textDecoration: 'underline', marginLeft: '10px'
