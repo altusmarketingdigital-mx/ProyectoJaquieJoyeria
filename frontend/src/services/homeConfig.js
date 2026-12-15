@@ -36,7 +36,7 @@ export const initialHomeConfig = {
     description: 'Amplia selección de gemas naturales preciosas y semipreciosas con los más rigurosos estándares éticos y de pureza ¡Disponibles para ti!\n\nDiamantes, zafiros, esmeraldas, rubíes y más.',
     buttonText: 'Elige tu piedra',
     buttonLink: '/#gemas',
-    image: '/images/editorial_login.png'
+    image: '/images/joyeria-fina-gemas.jpg'
   },
   favorites: {
     enabled: true,
@@ -98,7 +98,15 @@ export function getHomeConfig() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      return { ...initialHomeConfig, ...JSON.parse(saved) };
+      const parsed = JSON.parse(saved);
+      const merged = { ...initialHomeConfig, ...parsed };
+      if (merged.fineJewelry?.image === '/images/editorial_login.png') {
+        merged.fineJewelry = {
+          ...merged.fineJewelry,
+          image: initialHomeConfig.fineJewelry.image
+        };
+      }
+      return merged;
     }
   } catch (e) {
     console.error('Error loading home config:', e);
