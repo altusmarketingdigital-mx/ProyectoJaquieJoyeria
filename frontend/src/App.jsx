@@ -61,6 +61,8 @@ export default function App() {
             </PrivateRoute>
           }
         />
+        <Route path="/portal" element={<ClientDashboard />} />
+        <Route path="/portal/:portalId" element={<ClientDashboard />} />
         <Route path="/order" element={<OrderFlow />} />
         <Route path="/quotation/:orderId" element={<QuotationView />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -119,9 +119,36 @@ const DEFAULT_ORDERS = [
     item: 'Anillo de Compromiso · Diamante Oval 18K',
     material: 'Oro Blanco 18K',
     talla: '6.5',
-    mensaje: 'Diamante natural corte oval (0.90 ct) con halo oculto y grabado interior.',
+    peso: '3.12 g',
+    quilates: '0.90 ct',
+    pureza: 'VS1',
+    color: 'E',
+    corte: 'Oval Brillante',
+    piedra: 'Diamante Natural',
+    image: '/images/anillos_coleccion/pablo.png',
+    mensaje: 'Diamante natural corte oval (0.90 ct) certificado GIA, con halo oculto y grabado interior.',
     total: '$38,900 MXN',
+    anticipo: '$19,450 MXN',
+    saldo: '$0 MXN (Liquidado)',
     status: 'completed',
+    stageDates: {
+      consulta: '04 de diciembre de 2026',
+      diseno: '06 de diciembre de 2026',
+      aprobacion: '08 de diciembre de 2026',
+      produccion: '10 de diciembre de 2026',
+      calidad: '12 de diciembre de 2026',
+      entrega: '14 de diciembre de 2026',
+    },
+    logs: [
+      { tag: 'SISTEMA', date: '04-dic, 10:15 a.m.', message: 'Pedido creado e iniciado', author: 'Sistema' },
+      { tag: 'ESTADO', date: '08-dic, 04:20 p.m.', message: 'Diseño 3D y diamante GIA aprobados por el cliente', author: 'Joyería Jacqueline Tapia' },
+      { tag: 'NOTA', date: '12-dic, 01:10 p.m.', message: 'Control de calidad y certificado de autenticidad emitidos', author: 'Joyería Jacqueline Tapia' },
+    ],
+    gallery: [
+      { src: '/images/joyeria-fina-gemas.jpg', caption: 'Selección de diamante natural GIA para la montura' },
+      { src: '/images/diseno-medida-anillo.jpg', caption: 'Modelado de proporción y ajuste sobre mano' },
+      { src: '/images/anillos_coleccion/pablo.png', caption: 'Engastado final y pulido espejo en oro blanco 18K' },
+    ],
     createdAt: '2026-12-10T10:00:00.000Z',
   },
   {
@@ -133,9 +160,33 @@ const DEFAULT_ORDERS = [
     item: 'Churumbela Media · Zafiro Azul y Diamantes',
     material: 'Oro Rosa 14K',
     talla: '6.5',
+    peso: '2.85 g',
+    quilates: '0.65 ct',
+    pureza: 'VS1 / AAA',
+    color: 'Azul Real / F',
+    corte: 'Brillante Redondo',
+    piedra: 'Zafiro Natural y Diamantes',
+    image: '/images/churumbelas/media_aurora.png',
     mensaje: 'Alternado de zafiros azules naturales y diamantes en bisel.',
     total: '$24,500 MXN',
+    anticipo: '$12,250 MXN',
+    saldo: '$12,250 MXN',
     status: 'processing',
+    stageDates: {
+      consulta: '07 de diciembre de 2026',
+      diseno: '11 de diciembre de 2026',
+      aprobacion: '14 de diciembre de 2026',
+    },
+    logs: [
+      { tag: 'SISTEMA', date: '07-dic, 02:01 p.m.', message: 'Pedido creado e iniciado', author: 'Sistema' },
+      { tag: 'ESTADO', date: '14-dic, 02:01 p.m.', message: 'Diseño 3D aprobado por el cliente', author: 'Joyería Jacqueline Tapia' },
+      { tag: 'NOTA', date: '15-dic, 02:01 p.m.', message: 'Se inició el proceso de fundido en oro rosa 14K', author: 'Joyería Jacqueline Tapia' },
+    ],
+    gallery: [
+      { src: '/images/joyeria-fina-gemas.jpg', caption: 'Selección de zafiros azules naturales y diamantes laterales' },
+      { src: '/images/churumbelas/media_aurora.png', caption: 'Referencia de engaste y armonía en bisel' },
+      { src: '/images/diseno-medida-anillo.jpg', caption: 'Validación de grosor y proporción en taller' },
+    ],
     createdAt: '2026-12-14T16:30:00.000Z',
   },
 ];
@@ -216,7 +267,7 @@ const DEFAULT_CATALOG = [
 
 function ensureDemoClientSeeded() {
   try {
-    if (localStorage.getItem('jt_demo_client_seeded_v2')) return;
+    if (localStorage.getItem('jt_demo_client_seeded_v3')) return;
     const rawUsers = localStorage.getItem(STORAGE_KEYS.USERS);
     if (rawUsers) {
       const users = JSON.parse(rawUsers);
@@ -230,7 +281,12 @@ function ensureDemoClientSeeded() {
       const orders = JSON.parse(rawOrders);
       if (Array.isArray(orders)) {
         DEFAULT_ORDERS.filter((o) => o.client === 'cliente@demo.com').forEach((demoOrd) => {
-          if (!orders.some((o) => o.id === demoOrd.id)) orders.push(demoOrd);
+          const existingIdx = orders.findIndex((o) => o.id === demoOrd.id);
+          if (existingIdx >= 0) {
+            orders[existingIdx] = { ...demoOrd, ...orders[existingIdx], gallery: demoOrd.gallery, logs: orders[existingIdx].logs || demoOrd.logs, stageDates: orders[existingIdx].stageDates || demoOrd.stageDates, peso: orders[existingIdx].peso || demoOrd.peso, quilates: orders[existingIdx].quilates || demoOrd.quilates, pureza: orders[existingIdx].pureza || demoOrd.pureza, color: orders[existingIdx].color || demoOrd.color, corte: orders[existingIdx].corte || demoOrd.corte, piedra: orders[existingIdx].piedra || demoOrd.piedra, image: orders[existingIdx].image || demoOrd.image, anticipo: orders[existingIdx].anticipo || demoOrd.anticipo, saldo: orders[existingIdx].saldo || demoOrd.saldo };
+          } else {
+            orders.push(demoOrd);
+          }
         });
         localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
       }
@@ -245,7 +301,7 @@ function ensureDemoClientSeeded() {
         localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(certs));
       }
     }
-    localStorage.setItem('jt_demo_client_seeded_v2', '1');
+    localStorage.setItem('jt_demo_client_seeded_v3', '1');
   } catch (e) {
     // ignore storage errors
   }
