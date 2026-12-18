@@ -722,7 +722,7 @@
   {
     "id": "esp-1",
     "name": "Anillo | Aguamarina",
-    "category": "Especiales",
+    "category": "Anillos",
     "material": "Oro Blanco 14K",
     "gemstone": "Gema Aguamarina Natural y Diamantes",
     "price": "Cotización personalizada",
@@ -731,7 +731,7 @@
   {
     "id": "esp-2",
     "name": "Anillo | Colección (Abeja)",
-    "category": "Especiales",
+    "category": "Anillos",
     "material": "Oro 14K Amarillo",
     "gemstone": "Diseño Escultórico de Abeja con Gemas",
     "price": "Cotización personalizada",
@@ -740,7 +740,7 @@
   {
     "id": "esp-3",
     "name": "Anillo | Silvia",
-    "category": "Especiales",
+    "category": "Anillos",
     "material": "Oro 14K Amarillo",
     "gemstone": "Perla de Cultivo y Acentos de Diamantes",
     "price": "Cotización personalizada",
@@ -749,7 +749,7 @@
   {
     "id": "esp-4",
     "name": "Anillo Morganitas | Lili",
-    "category": "Especiales",
+    "category": "Anillos",
     "material": "Oro Rosa 14K",
     "gemstone": "Morganitas Naturales y Pavé de Diamantes",
     "price": "Cotización personalizada",

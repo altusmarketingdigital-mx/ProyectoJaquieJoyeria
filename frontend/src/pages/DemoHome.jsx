@@ -27,8 +27,8 @@ const defaultCategoryDefs = [
   { name: 'Argollas', query: 'Argollas', image: '/images/cat_argollas.png' },
   { name: 'Dijes', query: 'Dijes', image: '/images/cat_dijes.png' },
   { name: 'Broqueles', query: 'Broqueles', image: '/images/broqueles.png' },
-  { name: 'Especiales', query: 'Especiales', image: '/images/especiales.png' },
-  { name: 'Mancuernillas', query: 'Mancuernillas', image: '/images/mancuernillas.png' }
+  { name: 'Pulseras', query: 'Pulseras', image: '/images/cat_pulseras.png' },
+  { name: 'Mancuernillas', query: 'Mancuernillas', image: '/images/cat_mancuernillas.png' }
 ];
 
 // Reference site "Favoritos del mes" official pieces
@@ -148,11 +148,11 @@ export default function DemoHome() {
       'anillos de compromiso': 1,
       'churumbelas': 1,
       'nupciales': 1,
-      'anillos': 3,
+      'anillos': 7,
       'argollas': 2,
       'dijes': 1,
       'broqueles': 1,
-      'especiales': 2,
+      'pulseras': 1,
       'mancuernillas': 1
     };
     return baseOccurrences[key] || 1;
