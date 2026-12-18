@@ -20,12 +20,12 @@ import './DemoHome.css';
 
 // Fixed list of 9 official Jacqueline Tapia categories with representative imagery
 const defaultCategoryDefs = [
-  { name: 'Anillos de compromiso', query: 'Anillos de compromiso', image: '/images/anillo_compromiso.png' },
-  { name: 'Churumbelas', query: 'Churumbelas', image: '/images/churumbela.png' },
-  { name: 'Nupciales', query: 'Nupciales', image: '/images/nupciales.png' },
-  { name: 'Anillos', query: 'Anillos', image: '/images/anillos.png' },
-  { name: 'Argollas', query: 'Argollas', image: '/images/argollas.png' },
-  { name: 'Dijes', query: 'Dijes', image: '/images/dijes.png' },
+  { name: 'Anillos de compromiso', query: 'Anillos de compromiso', image: '/images/cat_compromiso.png' },
+  { name: 'Churumbelas', query: 'Churumbelas', image: '/images/cat_churumbelas.png' },
+  { name: 'Nupciales', query: 'Nupciales', image: '/images/cat_nupciales.png' },
+  { name: 'Anillos', query: 'Anillos', image: '/images/cat_anillos.png' },
+  { name: 'Argollas', query: 'Argollas', image: '/images/cat_argollas.png' },
+  { name: 'Dijes', query: 'Dijes', image: '/images/cat_dijes.png' },
   { name: 'Broqueles', query: 'Broqueles', image: '/images/broqueles.png' },
   { name: 'Especiales', query: 'Especiales', image: '/images/especiales.png' },
   { name: 'Mancuernillas', query: 'Mancuernillas', image: '/images/mancuernillas.png' }
