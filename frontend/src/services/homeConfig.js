@@ -20,7 +20,7 @@ export const initialHomeConfig = {
     text: 'Desde la elección de cada gema hasta el último detalle de su elaboración, creamos piezas que atesoran emociones, recuerdos y momentos para toda la vida.',
     buttonText: 'Conoce más sobre Jacqueline Tapia',
     buttonLink: '/acerca-de',
-    image: '/images/editorial_order.png'
+    image: '/images/diseno-medida-anillo.jpg'
   },
   categories: {
     enabled: true,
@@ -100,6 +100,12 @@ export function getHomeConfig() {
     if (saved) {
       const parsed = JSON.parse(saved);
       const merged = { ...initialHomeConfig, ...parsed };
+      if (merged.brandPresentation?.image === '/images/editorial_order.png') {
+        merged.brandPresentation = {
+          ...merged.brandPresentation,
+          image: initialHomeConfig.brandPresentation.image
+        };
+      }
       if (merged.fineJewelry?.image === '/images/editorial_login.png') {
         merged.fineJewelry = {
           ...merged.fineJewelry,
