@@ -145,17 +145,17 @@ export default function DemoHome() {
     }
     // Count in fallback base
     const baseOccurrences = {
-      'anillos de compromiso': 1,
-      'churumbelas': 1,
-      'nupciales': 1,
-      'anillos': 7,
-      'argollas': 2,
-      'dijes': 1,
-      'broqueles': 1,
-      'pulseras': 1,
-      'mancuernillas': 1
+      'anillos de compromiso': 12,
+      'churumbelas': 12,
+      'nupciales': 10,
+      'anillos': 16,
+      'argollas': 8,
+      'dijes': 11,
+      'broqueles': 15,
+      'pulseras': 0,
+      'mancuernillas': 5
     };
-    return baseOccurrences[key] || 1;
+    return baseOccurrences[key] ?? 0;
   };
 
   const cleanPhone = (cms.footer.whatsappNumber || '523338427017').replace(/[^0-9]/g, '');
@@ -312,23 +312,24 @@ export default function DemoHome() {
               <p className="section-subheading" style={{ whiteSpace: 'pre-line' }}>{cms.categories.description}</p>
             </div>
 
-            <div className="jt-category-cards-grid jt-category-ginebra-grid">
+            <div className="jt-category-cards-grid jt-category-ref-grid">
               {defaultCategoryDefs.map((cat, idx) => {
+                const count = getProductCount(cat.name);
+                const initial = cat.name.charAt(0).toUpperCase();
                 return (
                   <Link 
                     key={idx} 
                     to={`/catalog?categoria=${encodeURIComponent(cat.query)}`} 
-                    className="jt-category-card-editorial jt-category-card-ginebra"
-                    style={{ transitionDelay: `${idx * 75}ms` }}
+                    className="jt-category-card-ref"
+                    style={{ transitionDelay: `${(idx % 3) * 75}ms` }}
                   >
-                    <div className="category-card-media">
+                    <div className="catalogo-image-container">
                       <img src={cat.image} alt={cat.name} loading="lazy" />
+                      <span className="catalogo-count-pill">({count})</span>
                     </div>
-                    <div className="category-card-overlay-caption">
-                      <h3 className="category-card-heading">{cat.name}</h3>
-                      <span className="category-card-underline-link">
-                        Explorar
-                      </span>
+                    <div className="catalogo-card-footer">
+                      <span className="catalogo-initial-circle" aria-hidden="true">{initial}</span>
+                      <h3 className="catalogo-card-title">{cat.name}</h3>
                     </div>
                   </Link>
                 );
