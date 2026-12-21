@@ -39,6 +39,20 @@ const DEFAULT_USERS = [
     createdAt: '2026-06-15T10:10:00.000Z',
   },
   {
+    id: 'usr-admin-4',
+    email: 'admin@admin',
+    password: 'admin',
+    role: 'ADMIN',
+    createdAt: '2026-06-15T10:15:00.000Z',
+  },
+  {
+    id: 'usr-admin-5',
+    email: 'admin@admin.com',
+    password: 'admin',
+    role: 'ADMIN',
+    createdAt: '2026-06-15T10:20:00.000Z',
+  },
+  {
     id: 'usr-client-demo',
     email: 'cliente@demo.com',
     password: 'password123',
@@ -267,12 +281,17 @@ const DEFAULT_CATALOG = [
 
 function ensureDemoClientSeeded() {
   try {
-    if (localStorage.getItem('jt_demo_client_seeded_v3')) return;
+    if (localStorage.getItem('jt_demo_client_seeded_v4')) return;
     const rawUsers = localStorage.getItem(STORAGE_KEYS.USERS);
     if (rawUsers) {
       const users = JSON.parse(rawUsers);
-      if (Array.isArray(users) && !users.some((u) => (u.email || '').toLowerCase() === 'cliente@demo.com')) {
-        users.push(DEFAULT_USERS.find((u) => u.email === 'cliente@demo.com'));
+      if (Array.isArray(users)) {
+        ['cliente@demo.com', 'admin@admin', 'admin@admin.com'].forEach((demoEmail) => {
+          if (!users.some((u) => (u.email || '').toLowerCase() === demoEmail)) {
+            const demoUser = DEFAULT_USERS.find((u) => u.email === demoEmail);
+            if (demoUser) users.push(demoUser);
+          }
+        });
         localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       }
     }
@@ -301,7 +320,7 @@ function ensureDemoClientSeeded() {
         localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(certs));
       }
     }
-    localStorage.setItem('jt_demo_client_seeded_v3', '1');
+    localStorage.setItem('jt_demo_client_seeded_v4', '1');
   } catch (e) {
     // ignore storage errors
   }
