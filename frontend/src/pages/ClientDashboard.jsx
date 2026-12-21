@@ -395,19 +395,32 @@ export default function ClientDashboard() {
           getClients(),
         ]);
 
-        if (current) {
-          const emailLower = (current.email || '').toLowerCase();
+        const portalClient = portalId
+          ? (Array.isArray(allClients) ? allClients : []).find(
+              (c) => c.id === portalId || (c.email || '').toLowerCase() === portalId.toLowerCase()
+            )
+          : null;
+
+        const targetEmailLower = (
+          portalClient?.email ||
+          current?.email ||
+          ''
+        ).toLowerCase();
+
+        if (targetEmailLower) {
           const myOrders = (Array.isArray(allOrders) ? allOrders : [])
-            .filter((o) => (o.client || '').toLowerCase() === emailLower)
+            .filter((o) => (o.client || '').toLowerCase() === targetEmailLower)
             .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
           const myOrderIds = new Set(myOrders.map((o) => o.id));
           const myCerts = (Array.isArray(allCerts) ? allCerts : []).filter((c) =>
             myOrderIds.has(c.orderId)
           );
-          const profile = (Array.isArray(allClients) ? allClients : []).find(
-            (c) => (c.email || '').toLowerCase() === emailLower
-          );
+          const profile =
+            portalClient ||
+            (Array.isArray(allClients) ? allClients : []).find(
+              (c) => (c.email || '').toLowerCase() === targetEmailLower
+            );
 
           setOrders(myOrders);
           setCertificates(myCerts);

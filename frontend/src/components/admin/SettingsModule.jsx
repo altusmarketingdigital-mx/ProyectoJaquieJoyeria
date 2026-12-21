@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Save, Bell, Shield, Monitor, X } from 'lucide-react';
+import { Save, Bell, Shield, Monitor, LayoutTemplate, X } from 'lucide-react';
 import { getStoreSettings, saveStoreSettings, updateAdminPassword } from '../../services/api';
+import HomeCMSModule from './HomeCMSModule';
 
 export default function SettingsModule({ onDarkModeChange }) {
+  const [settingsTab, setSettingsTab] = useState('general');
   const [settings, setSettings] = useState(() => getStoreSettings());
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -54,18 +56,40 @@ export default function SettingsModule({ onDarkModeChange }) {
   return (
     <div className="admin-content-area fade-in">
       <div className="admin-page-header">
-        <h1>Configuración de la Tienda</h1>
-        <button className="btn-premium filled small" onClick={handleSave} disabled={saving}>
-          <Save size={16} style={{ marginRight: '8px' }} />
-          {saving ? 'Guardando...' : 'Guardar Cambios'}
+        <div>
+          <h1>Configuración de la Tienda</h1>
+          <p className="admin-page-subtitle">Personaliza preferencias generales, seguridad y contenido de inicio</p>
+        </div>
+        {settingsTab === 'general' && (
+          <button type="button" className="btn-admin-gold" onClick={handleSave} disabled={saving}>
+            <Save size={15} />
+            {saving ? 'Guardando...' : 'Guardar Cambios'}
+          </button>
+        )}
+      </div>
+
+      <div className="settings-tabs-row">
+        <button
+          type="button"
+          className={`settings-tab-btn ${settingsTab === 'general' ? 'active' : ''}`}
+          onClick={() => setSettingsTab('general')}
+        >
+          <Monitor size={15} /> Preferencias y Seguridad
+        </button>
+        <button
+          type="button"
+          className={`settings-tab-btn ${settingsTab === 'home_cms' ? 'active' : ''}`}
+          onClick={() => setSettingsTab('home_cms')}
+        >
+          <LayoutTemplate size={15} /> Página de Inicio (CMS)
         </button>
       </div>
 
-      {notice && (
-        <div style={{ padding: '12px 18px', background: '#d4edda', color: '#155724', border: '1px solid #c3e6cb', borderRadius: '6px', marginBottom: '18px' }}>
-          {notice}
-        </div>
-      )}
+      {settingsTab === 'home_cms' ? (
+        <HomeCMSModule />
+      ) : (
+        <>
+      {notice && <div className="admin-toast">{notice}</div>}
 
       <div className="settings-grid mt-20">
         <div className="settings-section">
@@ -203,16 +227,18 @@ export default function SettingsModule({ onDarkModeChange }) {
               </div>
               {pwdError && <p style={{ color: '#c0392b', fontSize: '0.85rem', marginBottom: '12px' }}>{pwdError}</p>}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button type="button" className="btn-secondary" style={{ padding: '10px 16px', border: 'none' }} onClick={() => setShowPwdModal(false)}>
+                <button type="button" className="btn-modal-cancel" onClick={() => setShowPwdModal(false)}>
                   Cancelar
                 </button>
-                <button type="submit" className="btn-premium filled small" style={{ padding: '10px 20px' }}>
+                <button type="submit" className="btn-admin-gold">
                   Actualizar
                 </button>
               </div>
             </form>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

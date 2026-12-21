@@ -102,9 +102,9 @@ const CatalogModule = () => {
       <div className="admin-page-header">
         <div>
           <h1>Catálogo de Joyas</h1>
-          <p style={{color: '#666', marginTop: '5px'}}>Administra las joyas prediseñadas de tu tienda</p>
+          <p className="admin-page-subtitle">Administra las joyas prediseñadas de tu tienda</p>
         </div>
-        <button className="btn-premium filled small" onClick={() => handleOpenModal()}>
+        <button type="button" className="btn-admin-gold" onClick={() => handleOpenModal()}>
           + Nuevo Producto
         </button>
       </div>
@@ -141,54 +141,63 @@ const CatalogModule = () => {
       </div>
 
       {showModal && (
-        <div className="modal-overlay">
-          <div className="modal-content catalog-modal">
-            <button className="close-btn" onClick={handleCloseModal}>×</button>
-            <h2>{editingProduct ? 'Editar Producto' : 'Añadir al Catálogo'}</h2>
-            <form onSubmit={handleSubmit} className="catalog-form" style={{marginTop: '20px'}}>
+        <div className="modal-overlay" onClick={handleCloseModal}>
+          <div className="modal-content-glass admin-modal-card catalog-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <div>
+                <h3>{editingProduct ? 'Editar Producto' : 'Añadir al Catálogo'}</h3>
+                <p className="admin-modal-sub">Actualiza la ficha de la pieza en el catálogo digital.</p>
+              </div>
+              <button type="button" className="modal-close-circle" onClick={handleCloseModal}>×</button>
+            </div>
+            <form onSubmit={handleSubmit} className="catalog-form">
               
-              <div className="form-group" style={{marginBottom: '15px'}}>
-                <label style={{display: 'block', marginBottom: '5px', fontWeight: '500', color: '#555', fontSize: '0.85rem'}}>Nombre del Modelo</label>
-                <input type="text" name="name" className="glass-input" value={formData.name} onChange={handleChange} required placeholder="Ej. Anillo Solitario Diamante" style={{width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc'}} />
+              <div className="admin-form-group">
+                <label>Nombre del Modelo</label>
+                <input type="text" name="name" className="glass-input" value={formData.name} onChange={handleChange} required placeholder="Ej. Anillo Solitario Diamante" />
               </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label style={{display: 'block', marginBottom: '5px', fontWeight: '500', color: '#555', fontSize: '0.85rem'}}>Categoría</label>
-                  <select name="category" className="glass-input" value={formData.category} onChange={handleChange} required style={{width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc'}}>
+              <div className="admin-form-grid-2">
+                <div className="admin-form-group">
+                  <label>Categoría</label>
+                  <select name="category" className="glass-input" value={formData.category} onChange={handleChange} required>
                     <option value="">Selecciona...</option>
-                    <option value="Anillo">Anillo</option>
-                    <option value="Collar">Collar</option>
-                    <option value="Aretes">Aretes</option>
-                    <option value="Pulsera">Pulsera</option>
-                    <option value="Reloj">Reloj</option>
+                    <option value="Anillos de compromiso">Anillos de compromiso</option>
+                    <option value="Churumbelas">Churumbelas</option>
+                    <option value="Nupciales">Nupciales</option>
+                    <option value="Anillos">Anillos</option>
+                    <option value="Argollas">Argollas</option>
+                    <option value="Dijes">Dijes</option>
+                    <option value="Broqueles">Broqueles</option>
+                    <option value="Pulseras">Pulseras</option>
+                    <option value="Mancuernillas">Mancuernillas</option>
                   </select>
                 </div>
-                <div className="form-group">
-                  <label style={{display: 'block', marginBottom: '5px', fontWeight: '500', color: '#555', fontSize: '0.85rem'}}>Material (Metal)</label>
-                  <input type="text" name="material" className="glass-input" value={formData.material} onChange={handleChange} required placeholder="Ej. Oro Blanco 18K" style={{width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc'}} />
+                <div className="admin-form-group">
+                  <label>Material (Metal)</label>
+                  <input type="text" name="material" className="glass-input" value={formData.material} onChange={handleChange} required placeholder="Ej. Oro Blanco 18K" />
                 </div>
               </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label style={{display: 'block', marginBottom: '5px', fontWeight: '500', color: '#555', fontSize: '0.85rem'}}>Piedra (Opcional)</label>
-                  <input type="text" name="gemstone" className="glass-input" value={formData.gemstone} onChange={handleChange} placeholder="Ej. Zafiro Azul" style={{width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc'}} />
+              <div className="admin-form-grid-2">
+                <div className="admin-form-group">
+                  <label>Piedra (Opcional)</label>
+                  <input type="text" name="gemstone" className="glass-input" value={formData.gemstone} onChange={handleChange} placeholder="Ej. Zafiro Azul" />
                 </div>
-                <div className="form-group">
-                  <label style={{display: 'block', marginBottom: '5px', fontWeight: '500', color: '#555', fontSize: '0.85rem'}}>Precio Base (MXN)</label>
-                  <input type="number" name="priceBase" className="glass-input" value={formData.priceBase} onChange={handleChange} required step="0.01" min="0" style={{width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc'}} />
+                <div className="admin-form-group">
+                  <label>Precio Base (MXN)</label>
+                  <input type="number" name="priceBase" className="glass-input" value={formData.priceBase} onChange={handleChange} required step="0.01" min="0" />
                 </div>
               </div>
 
-              <div className="form-group" style={{marginBottom: '20px'}}>
-                <label style={{display: 'block', marginBottom: '5px', fontWeight: '500', color: '#555', fontSize: '0.85rem'}}>URL de la Imagen</label>
-                <input type="url" name="imageUrl" className="glass-input" value={formData.imageUrl} onChange={handleChange} placeholder="https://ejemplo.com/imagen.jpg" style={{width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc'}} />
+              <div className="admin-form-group">
+                <label>URL de la Imagen</label>
+                <input type="url" name="imageUrl" className="glass-input" value={formData.imageUrl} onChange={handleChange} placeholder="https://ejemplo.com/imagen.jpg" />
               </div>
 
-              <div className="form-actions" style={{display: 'flex', justifyContent: 'flex-end', gap: '10px'}}>
-                <button type="button" className="btn-secondary" onClick={handleCloseModal} style={{padding: '10px 20px', border: 'none', background: '#eee', borderRadius: '6px', cursor: 'pointer'}}>Cancelar</button>
-                <button type="submit" className="btn-premium filled small" style={{padding: '10px 20px'}}>{editingProduct ? 'Actualizar' : 'Guardar'}</button>
+              <div className="admin-modal-actions">
+                <button type="button" className="btn-modal-cancel" onClick={handleCloseModal}>Cancelar</button>
+                <button type="submit" className="btn-admin-gold">{editingProduct ? 'Actualizar' : 'Guardar'}</button>
               </div>
             </form>
           </div>

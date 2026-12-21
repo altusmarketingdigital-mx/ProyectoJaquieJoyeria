@@ -627,6 +627,102 @@ export async function createClientRecord({ email, name, phone }) {
   return { ok: true, client: { ...newClient, totalOrders: 0 } };
 }
 
+export async function updateClientRecord(clientId, updates) {
+  const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+  const idx = users.findIndex(
+    (u) => u.id === clientId || (updates.originalEmail && u.email.toLowerCase() === updates.originalEmail.toLowerCase())
+  );
+  const normalizedEmail = (updates.email || '').trim().toLowerCase();
+  if (idx >= 0) {
+    const prevEmail = users[idx].email;
+    users[idx] = {
+      ...users[idx],
+      name: (updates.name || '').trim() || users[idx].name,
+      phone: (updates.phone ?? users[idx].phone ?? '').trim(),
+      birthDate: updates.birthDate ?? users[idx].birthDate ?? '',
+      email: normalizedEmail || prevEmail,
+    };
+    writeStore(STORAGE_KEYS.USERS, users);
+    return { ok: true, client: users[idx] };
+  }
+  // If client came only from orders, promote to stored user record
+  const newClient = {
+    id: clientId && !String(clientId).startsWith('cli-order-') ? clientId : `usr-${Date.now()}`,
+    email: normalizedEmail || updates.originalEmail,
+    name: (updates.name || '').trim() || (normalizedEmail || 'cliente').split('@')[0],
+    phone: (updates.phone || '').trim(),
+    birthDate: updates.birthDate || '',
+    password: 'password123',
+    role: 'CLIENT',
+    createdAt: new Date().toISOString(),
+  };
+  users.unshift(newClient);
+  writeStore(STORAGE_KEYS.USERS, users);
+  return { ok: true, client: newClient };
+}
+
+export async function getAdmins() {
+  const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+  return users
+    .filter((u) => (u.role || '').toUpperCase() === 'ADMIN')
+    .map((u) => ({
+      id: u.id,
+      email: u.email,
+      name: u.name || u.email.split('@')[0],
+      adminRole: u.adminRole || 'Super Admin',
+      active: u.active !== false,
+      createdAt: u.createdAt || '2026-06-15T10:00:00.000Z',
+    }));
+}
+
+export async function createAdminRecord({ name, email, password, adminRole }) {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  if (!normalizedEmail) return { ok: false, error: 'Correo requerido' };
+  const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+  if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+    return { ok: false, error: 'Ya existe un usuario con ese correo' };
+  }
+  const newAdmin = {
+    id: `usr-admin-${Date.now()}`,
+    email: normalizedEmail,
+    name: (name || '').trim() || normalizedEmail.split('@')[0],
+    password: password || 'admin123',
+    role: 'ADMIN',
+    adminRole: adminRole || 'Editor',
+    active: true,
+    createdAt: new Date().toISOString(),
+  };
+  users.unshift(newAdmin);
+  writeStore(STORAGE_KEYS.USERS, users);
+  return { ok: true, admin: newAdmin };
+}
+
+export async function updateAdminRecord(id, updates) {
+  const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+  const idx = users.findIndex((u) => u.id === id);
+  if (idx < 0) return { ok: false, error: 'Administrador no encontrado' };
+  users[idx] = {
+    ...users[idx],
+    name: updates.name !== undefined ? updates.name : users[idx].name,
+    email: updates.email ? updates.email.trim().toLowerCase() : users[idx].email,
+    adminRole: updates.adminRole || users[idx].adminRole || 'Super Admin',
+    active: updates.active !== undefined ? updates.active : users[idx].active !== false,
+    ...(updates.password ? { password: updates.password } : {}),
+  };
+  writeStore(STORAGE_KEYS.USERS, users);
+  return { ok: true, admin: users[idx] };
+}
+
+export async function deleteAdminRecord(id) {
+  const users = readStore(STORAGE_KEYS.USERS, DEFAULT_USERS);
+  const admins = users.filter((u) => (u.role || '').toUpperCase() === 'ADMIN');
+  if (admins.length <= 1) {
+    return { ok: false, error: 'Debe existir al menos un administrador activo.' };
+  }
+  writeStore(STORAGE_KEYS.USERS, users.filter((u) => u.id !== id));
+  return { ok: true };
+}
+
 export function getStoreSettings() {
   const defaults = {
     storeName: 'Jacqueline Tapia Joyería',
@@ -704,6 +800,7 @@ export async function getClients() {
         email: u.email,
         name: u.name || u.email.split('@')[0],
         phone: u.phone || '',
+        birthDate: u.birthDate || '',
         createdAt: u.createdAt || new Date().toISOString(),
         totalOrders: 0,
       });
@@ -832,6 +929,7 @@ export function openCertificateDocument(orderId, certOverride = null) {
     body { margin: 0; padding: 32px; background: #f3f4f6; font-family: 'Montserrat', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 20px; }
     .toolbar { display: flex; gap: 12px; }
     .print-btn { background: #1e3c72; color: #fff; border: none; padding: 10px 22px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-weight: 600; cursor: pointer; }
+    .img-btn { background: #2e8b57; color: #fff; border: none; padding: 10px 22px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-weight: 600; cursor: pointer; }
     .card { width: 856px; height: 540px; background: #ffffff; position: relative; box-sizing: border-box; padding: 40px; border: 8px solid #f8f9fa; box-shadow: 0 12px 32px rgba(0,0,0,0.12), inset 0 0 0 1px #e9ecef; overflow: hidden; }
     .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Great Vibes', cursive; font-size: 140px; color: rgba(33, 60, 150, 0.04); white-space: nowrap; pointer-events: none; z-index: 0; }
     .table-container { position: absolute; top: 50px; left: 40px; width: 400px; z-index: 10; }
@@ -855,7 +953,8 @@ export function openCertificateDocument(orderId, certOverride = null) {
 </head>
 <body>
   <div class="toolbar">
-    <button class="print-btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+    <button class="print-btn" onclick="window.print()">Imprimir PDF</button>
+    <button class="img-btn" onclick="exportCertImage()">Exportar como Imagen</button>
   </div>
   <div class="card">
     <div class="watermark">Jacqueline Tapia</div>
@@ -893,6 +992,35 @@ export function openCertificateDocument(orderId, certOverride = null) {
       <div class="info-row"><strong>PESO:</strong> <span>${cert.weight ? escapeHtml(cert.weight) + ' grms' : ''}</span></div>
     </div>
   </div>
+  <script>
+    function exportCertImage() {
+      var card = document.querySelector('.card');
+      if (!card) return;
+      var w = card.offsetWidth || 856, h = card.offsetHeight || 540;
+      var clone = card.cloneNode(true);
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+        '<foreignObject width="100%" height="100%">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml">' + document.querySelector('style').outerHTML + clone.outerHTML + '</div>' +
+        '</foreignObject></svg>';
+      var blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas');
+        c.width = w * 2; c.height = h * 2;
+        var ctx = c.getContext('2d');
+        ctx.scale(2, 2);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        var a = document.createElement('a');
+        a.download = 'certificado-${escapeHtml(cert.certificateNumber)}.png';
+        a.href = c.toDataURL('image/png');
+        a.click();
+      };
+      img.onerror = function () { window.print(); };
+      img.src = url;
+    }
+  </script>
 </body>
 </html>`;
 
