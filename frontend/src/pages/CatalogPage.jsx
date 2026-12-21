@@ -290,8 +290,8 @@ export default function CatalogPage() {
               </div>
             </div>
 
-            {/* Filtered Pieces Grid in same Ginebra editorial format */}
-            <div ref={gridRef} className={`catalog-grid catalog-ginebra-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
+            {/* Filtered Pieces Grid matching "Favoritos del mes" card design */}
+            <div ref={gridRef} className={`catalog-grid catalog-favorites-style-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
               {filteredProducts.map((product, index) => {
                 const whatsappMsg = `Hola Jacqueline Tapia Joyería, deseo solicitar una cotización personalizada de la pieza: "${product.name}" (${product.category || ''}${product.material ? ' en ' + product.material : ''}${product.gemstone ? ' con ' + product.gemstone : ''}).`;
                 const whatsappUrl = `https://wa.me/523338427017?text=${encodeURIComponent(whatsappMsg)}`;
@@ -302,18 +302,27 @@ export default function CatalogPage() {
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="catalog-card catalog-card-ginebra"
-                    style={{ transitionDelay: `${(index % 3) * 90}ms` }}
+                    className="catalog-card jt-favorite-card catalog-piece-fav-card"
+                    style={{ transitionDelay: `${(index % 4) * 75}ms` }}
                     title={`${product.name}${product.material ? ' · ' + product.material : ''}`}
                   >
-                    <div className="catalog-image-wrapper">
+                    <div className="card-media-box">
                       <img src={product.image} alt={product.name} loading="lazy" />
+                      <div className="card-badge-top">Exclusivo</div>
+                      <div className="card-action-hover">
+                        <span className="btn-premium filled small">Cotizar Pieza</span>
+                      </div>
                     </div>
-                    <div className="catalog-overlay-caption">
-                      <h3 className="catalog-overlay-title">
-                        {(product.name || '').split('|').pop().trim()}
-                      </h3>
-                      <span className="catalog-overlay-link">Explorar</span>
+                    <div className="card-details">
+                      <span className="card-category">
+                        {/^anillos de compromiso$/i.test(product.category || '') ? 'Anillo de Compromiso' : product.category}
+                      </span>
+                      <h3 className="card-title">{product.name}</h3>
+                      {(product.material || product.gemstone) && (
+                        <p className="card-materials">
+                          {[product.material, product.gemstone].filter(Boolean).join(' con ')}
+                        </p>
+                      )}
                     </div>
                   </a>
                 );
