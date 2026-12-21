@@ -262,7 +262,6 @@ export default function CatalogPage() {
         {filter === 'Todas' ? (
           <div ref={gridRef} className={`catalog-grid catalog-ref-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
             {defaultCategoryDefs.map((cat, index) => {
-              const count = getCategoryCount(cat.query);
               const initial = cat.name.charAt(0).toUpperCase();
               return (
                 <Link
@@ -273,7 +272,6 @@ export default function CatalogPage() {
                 >
                   <div className="catalogo-image-container">
                     <img src={cat.image} alt={cat.name} loading="lazy" />
-                    <span className="catalogo-count-pill">({count})</span>
                   </div>
                   <div className="catalogo-card-footer">
                     <span className="catalogo-initial-circle" aria-hidden="true">{initial}</span>

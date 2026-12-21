@@ -314,7 +314,6 @@ export default function DemoHome() {
 
             <div className="jt-category-cards-grid jt-category-ref-grid">
               {defaultCategoryDefs.map((cat, idx) => {
-                const count = getProductCount(cat.name);
                 const initial = cat.name.charAt(0).toUpperCase();
                 return (
                   <Link 
@@ -325,7 +324,6 @@ export default function DemoHome() {
                   >
                     <div className="catalogo-image-container">
                       <img src={cat.image} alt={cat.name} loading="lazy" />
-                      <span className="catalogo-count-pill">({count})</span>
                     </div>
                     <div className="catalogo-card-footer">
                       <span className="catalogo-initial-circle" aria-hidden="true">{initial}</span>
