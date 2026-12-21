@@ -206,16 +206,6 @@ export default function CatalogPage() {
     return pCat === fCat;
   });
 
-  const getCategoryCount = (catQuery) => {
-    const fCat = catQuery.toLowerCase().trim();
-    return products.filter(p => {
-      const pCat = (p.category || '').toLowerCase().trim();
-      if (fCat === 'collares') return pCat === 'collares' || pCat === 'dijes' || pCat === 'dije';
-      if (fCat === 'pulseras') return pCat === 'pulseras' || pCat === 'pulsera';
-      return pCat === fCat;
-    }).length;
-  };
-
   // Upward reveal animation as each catalog card enters the viewport
   useEffect(() => {
     const container = gridRef.current;
@@ -258,28 +248,25 @@ export default function CatalogPage() {
           </p>
         </div>
 
-        {/* View 1: General Catalog (/catalog) shows the 9 category cards in 3-column reference format */}
+        {/* View 1: General Catalog (/catalog) shows the 9 category cards matching demo-joyeria-jacquie.vercel.app/catalogo */}
         {filter === 'Todas' ? (
-          <div ref={gridRef} className={`catalog-grid catalog-ref-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
-            {defaultCategoryDefs.map((cat, index) => {
-              const initial = cat.name.charAt(0).toUpperCase();
-              return (
-                <Link
-                  key={cat.query}
-                  to={`/catalog?categoria=${encodeURIComponent(cat.query)}`}
-                  className="catalog-card jt-catalogo-card"
-                  style={{ transitionDelay: `${(index % 3) * 90}ms` }}
-                >
-                  <div className="catalogo-image-container">
-                    <img src={cat.image} alt={cat.name} loading="lazy" />
-                  </div>
-                  <div className="catalogo-card-footer">
-                    <span className="catalogo-initial-circle" aria-hidden="true">{initial}</span>
-                    <h3 className="catalogo-card-title">{cat.name}</h3>
-                  </div>
-                </Link>
-              );
-            })}
+          <div ref={gridRef} className={`catalog-grid catalog-ginebra-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
+            {defaultCategoryDefs.map((cat, index) => (
+              <Link
+                key={cat.query}
+                to={`/catalog?categoria=${encodeURIComponent(cat.query)}`}
+                className="catalog-card catalog-card-ginebra"
+                style={{ transitionDelay: `${(index % 3) * 90}ms` }}
+              >
+                <div className="catalog-image-wrapper">
+                  <img src={cat.image} alt={cat.name} loading="lazy" />
+                </div>
+                <div className="catalog-overlay-caption">
+                  <h3 className="catalog-overlay-title">{cat.name}</h3>
+                  <span className="catalog-overlay-link">Explorar</span>
+                </div>
+              </Link>
+            ))}
           </div>
         ) : (
           <>
@@ -303,13 +290,11 @@ export default function CatalogPage() {
               </div>
             </div>
 
-            {/* Filtered Pieces Grid in matching 3-column reference format */}
-            <div ref={gridRef} className={`catalog-grid catalog-ref-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
+            {/* Filtered Pieces Grid in same Ginebra editorial format */}
+            <div ref={gridRef} className={`catalog-grid catalog-ginebra-grid transition-opacity ${isTransitioning ? 'fading' : 'visible'}`}>
               {filteredProducts.map((product, index) => {
                 const whatsappMsg = `Hola Jacqueline Tapia Joyería, deseo solicitar una cotización personalizada de la pieza: "${product.name}" (${product.category || ''}${product.material ? ' en ' + product.material : ''}${product.gemstone ? ' con ' + product.gemstone : ''}).`;
                 const whatsappUrl = `https://wa.me/523338427017?text=${encodeURIComponent(whatsappMsg)}`;
-                const cleanName = (product.name || '').split('|').pop().trim();
-                const initial = cleanName.charAt(0).toUpperCase();
 
                 return (
                   <a
@@ -317,19 +302,18 @@ export default function CatalogPage() {
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="catalog-card jt-catalogo-card"
+                    className="catalog-card catalog-card-ginebra"
                     style={{ transitionDelay: `${(index % 3) * 90}ms` }}
                     title={`${product.name}${product.material ? ' · ' + product.material : ''}`}
                   >
-                    <div className="catalogo-image-container">
+                    <div className="catalog-image-wrapper">
                       <img src={product.image} alt={product.name} loading="lazy" />
                     </div>
-                    <div className="catalogo-card-footer">
-                      <span className="catalogo-initial-circle" aria-hidden="true">{initial}</span>
-                      <h3 className="catalogo-card-title">{cleanName}</h3>
-                      {product.material && (
-                        <p className="catalogo-card-sub">{product.material}</p>
-                      )}
+                    <div className="catalog-overlay-caption">
+                      <h3 className="catalog-overlay-title">
+                        {(product.name || '').split('|').pop().trim()}
+                      </h3>
+                      <span className="catalog-overlay-link">Explorar</span>
                     </div>
                   </a>
                 );
