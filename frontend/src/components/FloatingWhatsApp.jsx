@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import './FloatingWhatsApp.css';
 
 export default function FloatingWhatsApp({ 
   phoneNumber = '523338427017', 
   defaultMessage = 'Hola, me gustaría solicitar informes sobre una pieza personalizada de Jacqueline Tapia Joyería' 
 }) {
+  const location = useLocation();
   const [showTooltip, setShowTooltip] = useState(false);
+
+  if (
+    location.pathname.startsWith('/admin') ||
+    location.pathname.startsWith('/cliente') ||
+    location.pathname.startsWith('/portal')
+  ) {
+    return null;
+  }
 
   const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
   const encodedMsg = encodeURIComponent(defaultMessage);

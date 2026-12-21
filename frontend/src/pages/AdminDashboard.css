@@ -212,7 +212,7 @@
 
 /* CONTENT AREA */
 .admin-content-area {
-  padding: 36px 44px 56px;
+  padding: 32px 34px 52px;
   flex: 1;
 }
 
@@ -482,8 +482,8 @@
   color: #6b7280;
   font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 1px;
-  padding: 16px 20px;
+  letter-spacing: 0.8px;
+  padding: 14px 14px;
   border-bottom: 1px solid #f0eee9;
   font-weight: 600;
   text-align: left;
@@ -491,10 +491,10 @@
 }
 
 .admin-table td {
-  padding: 18px 20px;
+  padding: 16px 14px;
   border-bottom: 1px solid #f5f4f1;
   color: #374151;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   vertical-align: middle;
 }
 

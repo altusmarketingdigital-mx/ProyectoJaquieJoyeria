@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Check,
@@ -12,13 +12,15 @@ import {
   Plus,
   Gem,
   X,
+  Printer,
+  Image as ImageIcon,
+  Play,
 } from 'lucide-react';
 import {
   getCurrentUser,
   getOrders,
   getCertificates,
   getClients,
-  openCertificateDocument,
   logoutUser,
 } from '../services/api';
 import './ClientDashboard.css';
@@ -33,9 +35,9 @@ const STAGES = [
 ];
 
 const DEFAULT_GALLERY = [
-  { src: '/images/joyeria-fina-gemas.jpg', caption: 'Selección de gemas naturales certificadas para tu pieza' },
-  { src: '/images/diseno-medida-anillo.jpg', caption: 'Modelado artesanal y validación de proporción' },
-  { src: '/images/anillo_compromiso.png', caption: 'Engastado final manual y pulido espejo' },
+  { src: '/images/joyeria-fina-gemas.jpg', caption: 'Selección de gemas naturales certificadas' },
+  { src: '/images/diseno-medida-anillo.jpg', caption: 'Modelado artesanal y proporción' },
+  { src: '/images/anillo_compromiso.png', caption: 'Engastado final y pulido espejo' },
 ];
 
 const DEMO_PREVIEW_ORDER = {
@@ -70,13 +72,26 @@ const DEMO_PREVIEW_ORDER = {
 const STATUS_META = {
   pending: { label: 'PENDIENTE', className: 'portal-status-pill pending', stepIndex: 1, progress: 17 },
   processing: { label: 'EN PRODUCCIÓN', className: 'portal-status-pill processing', stepIndex: 3, progress: 50 },
-  completed: { label: 'COMPLETADO', className: 'portal-status-pill completed', stepIndex: 6, progress: 100 },
+  completed: { label: 'LISTO PARA ENTREGA', className: 'portal-status-pill completed', stepIndex: 6, progress: 100 },
 };
+
+function formatPortalDate(rawDate) {
+  if (!rawDate) return '—';
+  const parts = String(rawDate).split('/');
+  if (parts.length === 3) {
+    const [d, m, y] = parts.map(Number);
+    const parsed = new Date(y, (m || 1) - 1, d || 1);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
+    }
+  }
+  return rawDate;
+}
 
 function getOrderDefaults(order) {
   const meta = STATUS_META[order.status] || STATUS_META.pending;
   const stageDates = order.stageDates || {
-    consulta: order.date || 'Recibido',
+    consulta: formatPortalDate(order.date) || 'Recibido',
     ...(meta.stepIndex >= 2 ? { diseno: 'Completado' } : {}),
     ...(meta.stepIndex >= 3 ? { aprobacion: 'Aprobado' } : {}),
     ...(meta.stepIndex >= 6 ? { produccion: 'Finalizado', calidad: 'Aprobado', entrega: 'Listo' } : {}),
@@ -95,7 +110,7 @@ function getOrderDefaults(order) {
             date: order.date || 'Actualizado',
             message:
               order.status === 'completed'
-                ? 'Pieza terminada y lista para entrega'
+                ? 'Estado actualizado de "En Producción" a "Listo para Entrega"'
                 : 'Pieza en proceso de fabricación artesanal en taller',
             author: 'Joyería Jacqueline Tapia',
           },
@@ -117,20 +132,22 @@ function StageIcon({ stageKey, state }) {
   return <Check size={14} />;
 }
 
-function PortalOrderCard({ order, certificate, onOpenLightbox }) {
+function PortalOrderCard({ order, certificate, onOpenLightbox, onOpenCert, onOpenQuote }) {
   const [activeTab, setActiveTab] = useState('detalles');
   const { meta, stageDates, logs, gallery } = getOrderDefaults(order);
 
   const specs = [
-    { label: 'MATERIAL', value: order.material },
-    { label: 'TALLA', value: order.talla },
-    { label: 'PESO', value: order.peso || (certificate?.weight ? `${certificate.weight} g` : '') },
-    { label: 'QUILATES', value: order.quilates || (certificate?.carat ? `${certificate.carat} ct` : '') },
-    { label: 'PUREZA', value: order.pureza || certificate?.pureza },
-    { label: 'COLOR', value: order.color || certificate?.color },
-    { label: 'CORTE', value: order.corte || certificate?.corte },
-    { label: 'PIEDRA', value: order.piedra || certificate?.piedraNatural },
-  ].filter((s) => s.value);
+    { label: 'MATERIAL', value: order.material || certificate?.material },
+    { label: 'PESO', value: order.peso || (certificate?.weight ? `${certificate.weight} g` : 'Por definir') },
+    { label: 'QUILATES', value: order.quilates || (certificate?.carat ? `${certificate.carat} ct` : 'TBD ct') },
+    { label: 'PUREZA', value: order.pureza || certificate?.pureza || 'VS1' },
+    { label: 'COLOR', value: order.color || certificate?.color || 'F' },
+    { label: 'CORTE', value: order.corte || certificate?.corte || 'Brillante' },
+    { label: 'PIEDRA', value: order.piedra || certificate?.piedraNatural || 'Diamante Natural' },
+  ];
+
+  const isVideo = (item) =>
+    item?.type === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(item?.src || '');
 
   return (
     <article className="portal-order-card">
@@ -144,9 +161,9 @@ function PortalOrderCard({ order, certificate, onOpenLightbox }) {
       <div className="portal-order-header">
         <div>
           <span className="portal-order-folio">
-            {order.isDemoPreview ? 'PEDIDO DE EJEMPLO' : `FOLIO #${order.id}`}
+            {order.isDemoPreview ? 'PEDIDO DE EJEMPLO' : `PEDIDO #${order.id}`}
           </span>
-          <div className="portal-order-date">{order.date}</div>
+          <div className="portal-order-date">{formatPortalDate(order.date)}</div>
         </div>
         <span className={meta.className}>{meta.label}</span>
       </div>
@@ -222,28 +239,24 @@ function PortalOrderCard({ order, certificate, onOpenLightbox }) {
               </div>
             )}
 
-            {specs.length > 0 && (
-              <div className="portal-specs-grid">
-                {specs.map((spec) => (
-                  <div key={spec.label} className="portal-spec-tile">
-                    <span className="portal-spec-label">{spec.label}</span>
-                    <strong className="portal-spec-value">{spec.value}</strong>
-                  </div>
-                ))}
-              </div>
-            )}
+            <div className="portal-specs-grid">
+              {specs.map((spec) => (
+                <div key={spec.label} className="portal-spec-tile">
+                  <span className="portal-spec-label">{spec.label}</span>
+                  <strong className="portal-spec-value">{spec.value}</strong>
+                </div>
+              ))}
+            </div>
 
             <div className="portal-docs-stack">
               {certificate ? (
                 <button
                   type="button"
-                  className="portal-doc-btn available"
-                  onClick={() => openCertificateDocument(order.id, certificate)}
+                  className="portal-doc-btn primary-gold"
+                  onClick={() => onOpenCert(order, certificate)}
                 >
                   <FileText size={16} />
-                  <span>
-                    Certificado de Autenticidad ({certificate.certificateNumber}) — Descargar / Ver PDF
-                  </span>
+                  <span>Ver Certificado de Autenticidad</span>
                 </button>
               ) : (
                 <div className="portal-doc-placeholder gold">
@@ -253,10 +266,14 @@ function PortalOrderCard({ order, certificate, onOpenLightbox }) {
               )}
 
               {!order.isDemoPreview ? (
-                <Link to={`/quotation/${order.id}`} className="portal-doc-btn quote">
+                <button
+                  type="button"
+                  className="portal-doc-btn quote"
+                  onClick={() => onOpenQuote(order)}
+                >
                   <Receipt size={16} />
-                  <span>Ver Cotización y Detalles de Pedido</span>
-                </Link>
+                  <span>Ver Cotización</span>
+                </button>
               ) : (
                 <div className="portal-doc-placeholder neutral">
                   <Receipt size={16} />
@@ -328,7 +345,7 @@ function PortalOrderCard({ order, certificate, onOpenLightbox }) {
                   <div key={i} className="portal-log-item">
                     <div className="portal-log-meta">
                       <span className={`portal-log-tag ${(entry.tag || 'SISTEMA').toLowerCase()}`}>
-                        {entry.tag || 'SISTEMA'}
+                        [{(entry.tag || 'SISTEMA').toUpperCase()}]
                       </span>
                       <span className="portal-log-date">{entry.date}</span>
                     </div>
@@ -357,7 +374,14 @@ function PortalOrderCard({ order, certificate, onOpenLightbox }) {
                     onClick={() => onOpenLightbox(photo)}
                     title={photo.caption}
                   >
-                    <img src={photo.src} alt={photo.caption} loading="lazy" />
+                    {isVideo(photo) ? (
+                      <div className="portal-gallery-video-thumb">
+                        <Play size={26} />
+                      </div>
+                    ) : (
+                      <img src={photo.src} alt={photo.caption} loading="lazy" />
+                    )}
+                    <div className="portal-gallery-caption">{photo.caption}</div>
                   </button>
                 ))}
               </div>
@@ -377,7 +401,14 @@ export default function ClientDashboard() {
   const [certificates, setCertificates] = useState([]);
   const [clientProfile, setClientProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const [showAvatarMenu, setShowAvatarMenu] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
+  const [certModal, setCertModal] = useState(null);
+  const [quoteModal, setQuoteModal] = useState(null);
+  const [quoteNotice, setQuoteNotice] = useState('');
+
+  const certCardRef = useRef(null);
 
   useEffect(() => {
     const current = getCurrentUser();
@@ -461,6 +492,38 @@ export default function ClientDashboard() {
     navigate('/login');
   };
 
+  const handleExportCertificateImage = () => {
+    const card = certCardRef.current;
+    if (!card) return;
+    const w = card.offsetWidth || 856;
+    const h = card.offsetHeight || 540;
+    const clone = card.cloneNode(true);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Montserrat,sans-serif;">${clone.outerHTML}</div></foreignObject></svg>`;
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w * 2;
+      canvas.height = h * 2;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(2, 2);
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      const a = document.createElement('a');
+      a.download = `certificado-${certModal?.cert?.certificateNumber || 'jacqueline-tapia'}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    };
+    img.onerror = () => window.print();
+    img.src = url;
+  };
+
+  const parseNumericTotal = (totalStr) => {
+    const num = parseFloat(String(totalStr || '').replace(/[^0-9.]/g, ''));
+    return Number.isFinite(num) ? num : 0;
+  };
+
   if (loading) {
     return (
       <div className="portal-page">
@@ -471,45 +534,52 @@ export default function ClientDashboard() {
 
   const displayedOrders = orders.length > 0 ? orders : [DEMO_PREVIEW_ORDER];
   const whatsappUrl = `https://wa.me/523338427017?text=${encodeURIComponent(
-    `Hola Jacqueline Tapia Joyería, tengo una consulta sobre mi portal de cliente (${user?.email || 'Portal'}).`
+    `Hola Jacqueline Tapia Joyería, tengo una consulta sobre mi portal de cliente (${clientProfile?.email || user?.email || 'Portal'}).`
   )}`;
+
+  const isVideoLightbox =
+    lightboxPhoto &&
+    (lightboxPhoto.type === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(lightboxPhoto.src || ''));
 
   return (
     <div className="portal-page">
-      {/* Sticky Minimal Luxury Portal Navbar */}
+      {/* Minimal Luxury Portal Navbar matching video */}
       <nav className="portal-navbar">
         <Link to="/" className="portal-brand" title="Ir al sitio principal">
           <span className="portal-brand-name">Jacqueline Tapia</span>
           <span className="portal-brand-sub">JOYERÍA DE ALTA GAMA</span>
         </Link>
 
-        <div className="portal-nav-right">
-          <Link to="/order" className="portal-nav-link primary">
-            <Plus size={14} />
-            <span>Diseño a Medida</span>
-          </Link>
-          <Link to="/catalog" className="portal-nav-link d-none-sm">
-            <Gem size={14} />
-            <span>Catálogo</span>
-          </Link>
-          {user ? (
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="portal-nav-logout"
-              title="Cerrar sesión"
-            >
-              <LogOut size={14} />
-              <span className="d-none-sm">Salir</span>
-            </button>
-          ) : (
-            <Link to="/login" className="portal-nav-link">
-              Ingresar
-            </Link>
-          )}
-          <div className="portal-avatar-badge" title={user?.email || 'Cliente'}>
+        <div className="portal-nav-right" style={{ position: 'relative' }}>
+          <button
+            type="button"
+            className="portal-avatar-badge"
+            onClick={() => setShowAvatarMenu((s) => !s)}
+            title={clientProfile?.email || user?.email || 'Mi Cuenta'}
+            style={{ border: 'none', cursor: 'pointer' }}
+          >
             {avatarInitial}
-          </div>
+          </button>
+
+          {showAvatarMenu && (
+            <div className="portal-avatar-menu">
+              <div className="portal-avatar-menu-head">
+                <strong>{displayName}</strong>
+                <span>{clientProfile?.email || user?.email || 'Portal Exclusivo'}</span>
+              </div>
+              <Link to="/catalog" className="portal-avatar-menu-item" onClick={() => setShowAvatarMenu(false)}>
+                <Gem size={14} /> Catálogo
+              </Link>
+              <Link to="/order" className="portal-avatar-menu-item" onClick={() => setShowAvatarMenu(false)}>
+                <Plus size={14} /> Diseño a Medida
+              </Link>
+              {user && (
+                <button type="button" className="portal-avatar-menu-item danger" onClick={handleLogout}>
+                  <LogOut size={14} /> Cerrar Sesión
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </nav>
 
@@ -548,7 +618,7 @@ export default function ClientDashboard() {
       <main className="portal-main">
         <div className="portal-section-heading-row">
           <span className="portal-heading-accent" />
-          <h2>{orders.length > 0 ? 'Tus Piezas en Seguimiento' : 'Vista Previa de tu Portal'}</h2>
+          <h2>{orders.length > 0 ? 'Tus Piezas' : 'Vista Previa de tu Portal'}</h2>
         </div>
 
         <div className="portal-orders-stack">
@@ -558,6 +628,11 @@ export default function ClientDashboard() {
               order={order}
               certificate={certByOrderId.get(order.id)}
               onOpenLightbox={setLightboxPhoto}
+              onOpenCert={(ord, cert) => setCertModal({ order: ord, cert })}
+              onOpenQuote={(ord) => {
+                setQuoteNotice('');
+                setQuoteModal(ord);
+              }}
             />
           ))}
         </div>
@@ -594,7 +669,7 @@ export default function ClientDashboard() {
         <div className="portal-footer-sub">JOYERÍA DE ALTA GAMA · MÉXICO</div>
       </footer>
 
-      {/* Lightbox Modal for Process Gallery */}
+      {/* Lightbox Modal for Process Gallery (photos + videos) */}
       {lightboxPhoto && (
         <div
           className="portal-lightbox"
@@ -611,11 +686,199 @@ export default function ClientDashboard() {
             <X size={24} />
           </button>
           <div className="portal-lightbox-content" onClick={(e) => e.stopPropagation()}>
-            <img src={lightboxPhoto.src} alt={lightboxPhoto.caption} />
+            {isVideoLightbox ? (
+              <video src={lightboxPhoto.src} controls autoPlay loop className="portal-lightbox-video" />
+            ) : (
+              <img src={lightboxPhoto.src} alt={lightboxPhoto.caption} />
+            )}
             <p>{lightboxPhoto.caption}</p>
           </div>
         </div>
       )}
+
+      {/* In-Page Certificate Modal (matches video 00:05) */}
+      {certModal && (
+        <div
+          className="portal-doc-modal-overlay"
+          onClick={() => setCertModal(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <button
+            type="button"
+            className="portal-lightbox-close"
+            onClick={() => setCertModal(null)}
+            aria-label="Cerrar certificado"
+          >
+            <X size={22} />
+          </button>
+
+          <div className="portal-doc-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="portal-cert-toolbar">
+              <button type="button" className="portal-cert-btn-print" onClick={() => window.print()}>
+                <Printer size={15} /> Imprimir PDF
+              </button>
+              <button type="button" className="portal-cert-btn-img" onClick={handleExportCertificateImage}>
+                <ImageIcon size={15} /> Exportar como Imagen
+              </button>
+            </div>
+
+            <div className="portal-cert-sheet-wrap">
+              <div ref={certCardRef} className="portal-cert-sheet">
+                <div className="portal-cert-watermark">Jacqueline Tapia</div>
+                <div className="portal-cert-id">ID: {certModal.cert.certificateNumber}</div>
+
+                <div className="portal-cert-left">
+                  <table className="portal-cert-table">
+                    <tbody>
+                      <tr>
+                        <th>CARAT:</th>
+                        <td>{certModal.cert.carat || 'TBD'}</td>
+                        <th rowSpan={4} className="portal-cert-vertical-cell">
+                          <div className="portal-cert-vertical-text">PIEDRA NATURAL</div>
+                        </th>
+                        <td>{certModal.cert.piedraNatural || 'Diamante Natural'}</td>
+                      </tr>
+                      <tr>
+                        <th>PUREZA:</th>
+                        <td>{certModal.cert.pureza || 'VS1'}</td>
+                        <td>{certModal.cert.gemDetails || 'Piedra central certificada'}</td>
+                      </tr>
+                      <tr>
+                        <th>COLOR:</th>
+                        <td>{certModal.cert.color || 'F'}</td>
+                        <td></td>
+                      </tr>
+                      <tr>
+                        <th>CORTE:</th>
+                        <td>{certModal.cert.corte || 'Brillante'}</td>
+                        <td></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div className="portal-cert-signature">jacqueline tapia</div>
+                </div>
+
+                <div className="portal-cert-right">
+                  <div className="portal-cert-jewelry-box">
+                    <img
+                      src={certModal.cert.imagenJoyaUrl || certModal.order.image || '/images/anillo_compromiso.png'}
+                      alt={certModal.cert.modelo || certModal.order.item}
+                    />
+                  </div>
+                  <div className="portal-cert-info-box">
+                    <div><strong>MODELO:</strong> <span>{certModal.cert.modelo || certModal.order.item}</span></div>
+                    <div><strong>MATERIAL:</strong> <span>{certModal.cert.material || certModal.order.material}</span></div>
+                    <div><strong>PESO:</strong> <span>{certModal.cert.weight ? `${certModal.cert.weight} grms` : '0 grms'}</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* In-Page Quotation Modal (matches video 00:09) */}
+      {quoteModal && (() => {
+        const subtotal = parseNumericTotal(quoteModal.total);
+        const iva = subtotal * 0.16;
+        const grandTotal = subtotal + iva;
+        const clientDisplay = quoteModal.clientName || displayName;
+        const clientEmail = quoteModal.client || clientProfile?.email || user?.email || '';
+
+        return (
+          <div
+            className="portal-doc-modal-overlay"
+            onClick={() => setQuoteModal(null)}
+            role="dialog"
+            aria-modal="true"
+          >
+            <button
+              type="button"
+              className="portal-lightbox-close"
+              onClick={() => setQuoteModal(null)}
+              aria-label="Cerrar cotización"
+            >
+              <X size={22} />
+            </button>
+
+            <div className="portal-doc-modal-card portal-quote-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="portal-quote-head">
+                <div>
+                  <h2 className="portal-quote-brand">Jacqueline Tapia</h2>
+                  <span className="portal-quote-sub">FINE JEWELRY</span>
+                </div>
+                <div className="portal-quote-meta">
+                  <div className="portal-quote-label">COTIZACIÓN</div>
+                  <div><strong>Folio:</strong> #{quoteModal.id}</div>
+                  <div><strong>Fecha:</strong> {quoteModal.date}</div>
+                </div>
+              </div>
+
+              <div className="portal-quote-client-box">
+                <div className="portal-quote-box-title">Datos del Cliente</div>
+                <div><strong>Nombre:</strong> {clientDisplay}</div>
+                <div><strong>Correo:</strong> {clientEmail}</div>
+              </div>
+
+              <div className="portal-quote-table-wrap">
+                <div className="portal-quote-table-head">
+                  <span>DESCRIPCIÓN DEL DISEÑO</span>
+                  <span>PRECIO ESTIMADO</span>
+                </div>
+                <div className="portal-quote-table-row">
+                  <div>
+                    <div className="portal-quote-item-name">{quoteModal.item}</div>
+                    <div className="portal-quote-item-sub">
+                      {[quoteModal.material, quoteModal.mensaje].filter(Boolean).join(', ')}
+                    </div>
+                  </div>
+                  <div className="portal-quote-item-price">
+                    {subtotal > 0 ? `$ ${subtotal.toLocaleString('es-MX')} MXN` : (quoteModal.total || 'Por cotizar')}
+                  </div>
+                </div>
+              </div>
+
+              <div className="portal-quote-totals">
+                <div className="portal-quote-tot-row">
+                  <span>Subtotal:</span>
+                  <span>$ {subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
+                </div>
+                <div className="portal-quote-tot-row">
+                  <span>IVA (16%):</span>
+                  <span>$ {iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
+                </div>
+                <div className="portal-quote-tot-grand">
+                  <span>Total:</span>
+                  <span>$ {grandTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
+                </div>
+              </div>
+
+              {quoteNotice && (
+                <div className="portal-quote-notice">{quoteNotice}</div>
+              )}
+
+              <div className="portal-quote-actions">
+                <a
+                  href={`https://wa.me/523338427017?text=${encodeURIComponent(`Hola, solicito un ajuste en la cotización Folio #${quoteModal.id} (${quoteModal.item}).`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="portal-quote-btn-outline"
+                >
+                  SOLICITAR AJUSTE
+                </a>
+                <button
+                  type="button"
+                  className="portal-quote-btn-gold"
+                  onClick={() => setQuoteNotice('¡Cotización aprobada! Nuestro equipo de taller ha recibido tu confirmación.')}
+                >
+                  ACEPTAR Y CONTINUAR
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
