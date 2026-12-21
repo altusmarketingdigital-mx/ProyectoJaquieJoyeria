@@ -124,7 +124,7 @@ const defaultCategoryDefs = [
   { name: 'Anillos', query: 'Anillos', image: '/images/cat_anillos.png' },
   { name: 'Argollas', query: 'Argollas', image: '/images/cat_argollas.png' },
   { name: 'Dijes', query: 'Dijes', image: '/images/cat_dijes.png' },
-  { name: 'Broqueles', query: 'Broqueles', image: '/images/broqueles.png' },
+  { name: 'Broqueles', query: 'Broqueles', image: '/images/cat_broqueles.png' },
   { name: 'Pulseras', query: 'Pulseras', image: '/images/cat_pulseras.png' },
   { name: 'Mancuernillas', query: 'Mancuernillas', image: '/images/cat_mancuernillas.png' }
 ];
